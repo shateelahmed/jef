@@ -11,7 +11,6 @@ setup() { setup_workspace; }
     run_cmd pull -d "$WS" main
     assert_status 0
     assert_contains "Branch to pull: main"
-    assert_contains "Clear proxy: false"
     assert_contains "Working directory alpha"
     assert_contains "Working directory beta"
     refute_contains "Working directory skipme"

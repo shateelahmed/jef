@@ -19,7 +19,6 @@ source "$script_location/lib/cli.sh"
 cli_name="sync"
 cli_description="Pull the default branch and bring it into every other local branch, in every repository"
 cli_positionals=""
-cli_accepts_proxy=true
 cli_extra_flags=(
     "r|rebase|use_rebase|Rebase the branches onto the default branch and force-push them (default: merge)"
     "n|dry-run|dry_run|Show what would happen without changing anything"
@@ -51,10 +50,7 @@ echo "Default branch: ${green}$DEFAULT_BRANCH${reset}"
 echo "Mode: ${green}$mode_text${reset}"
 echo "Repositories: ${green}${repo_filter:-all}${reset}"
 echo "Jobs: ${green}${parallel_jobs:-all}${reset}"
-echo "Clear proxy: ${green}$clear_proxy${reset}"
 echo "Dry run: ${green}$dry_run${reset}"
-
-source "$script_location/lib/clear-proxy.sh"
 
 # Repositories: all of them, or only those named with -m (narrowed by list_repos)
 list_repos

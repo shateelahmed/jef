@@ -19,7 +19,6 @@ source "$script_location/lib/cli.sh"
 cli_name="delete"
 cli_description="Delete a branch locally (and optionally on the remote) in every repository"
 cli_positionals="<branch>"
-cli_accepts_proxy=true
 cli_extra_flags=(
     "r|delete-remote-branch|delete_remote_branch|Also delete the branch on the remote"
     "n|dry-run|dry_run|Show what would happen without changing anything"
@@ -44,11 +43,8 @@ fi
 echo "Target directory: ${green}$target_directory${reset}"
 echo "Repositories: ${green}${repo_filter:-all}${reset}"
 echo "Branch to delete: ${green}$branch_to_delete${reset}"
-echo "Clear proxy: ${green}$clear_proxy${reset}"
 echo "Delete remote branch: ${green}$delete_remote_branch${reset}"
 echo "Dry run: ${green}$dry_run${reset}"
-
-source "$script_location/lib/clear-proxy.sh"
 
 found="" # flag to check if branch is found in any child_directory of the $target_directory
 

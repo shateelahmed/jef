@@ -26,15 +26,24 @@ COMMANDS="checkout delete exec fetch find merge merged migrate pull push rebase 
     assert_contains "Usage: jef push [options] <branch>"
 }
 
-@test "--help lists the proxy flag only for commands that accept it" {
-    local cmd
-    for cmd in fetch find merge merged pull push delete rebase; do
+@test "no command's --help mentions the proxy, and -c / --clear-proxy are unknown options for every command" {
+    local cmd flag args
+    for cmd in $COMMANDS; do
         run_cmd "$cmd" --help
-        assert_contains "--clear-proxy"
-    done
-    for cmd in checkout which; do
-        run_cmd "$cmd" --help
-        refute_contains "--clear-proxy"
+        [ "$status" -eq 0 ] || { echo "$cmd --help exited $status"; return 1; }
+        refute_contains "proxy"
+        case "$cmd" in
+        exec) args="true" ;;
+        merge | rebase) args="feat main" ;;
+        checkout | delete | find | pull | push) args="feat" ;;
+        *) args="" ;;
+        esac
+        for flag in -c --clear-proxy; do
+            # shellcheck disable=SC2086
+            run_cmd "$cmd" "$flag" -d "$WS" $args
+            [ "$status" -eq 2 ] || { echo "$cmd $flag exited $status"; return 1; }
+            assert_contains "unknown option '$flag'"
+        done
     done
 }
 

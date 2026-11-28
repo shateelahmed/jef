@@ -6,7 +6,7 @@ Showing each repository's branch, position against origin, local changes, stashe
 ## Requirements
 
 ### Requirement: Status table
-`jef status` SHALL print, after a banner (target directory, repositories, fetch, clear proxy), a header row and one row per repository with the columns Repository, Branch, Origin, Changes, Stashes and State, aligned to the widest value of each column. It SHALL change nothing in any repository and take no arguments.
+`jef status` SHALL print, after a banner (target directory, repositories, fetch), a header row and one row per repository with the columns Repository, Branch, Origin, Changes, Stashes and State, aligned to the widest value of each column. It SHALL change nothing in any repository and take no arguments.
 
 #### Scenario: Clean repository
 - **WHEN** `alpha` is on `main`, equal to `origin/main`, with no changes, stashes or operation in progress
@@ -54,7 +54,7 @@ After the table `jef status` SHALL print "Total: N repositories, A with changes,
 - **THEN** "Total: 3 repositories, 1 with changes, 1 not up to date, 0 in progress" is printed and the exit status is 0
 
 ### Requirement: Status fetch
-Without `-f`/`--fetch`, `jef status` SHALL NOT contact any remote. With it, each repository SHALL run `git fetch --prune origin` before its row is computed; a failed fetch SHALL show `fetch failed` in red in its Origin column (the row is still computed from the existing refs otherwise) and make the command exit 3. `-c`/`--clear-proxy` SHALL unset proxy variables first.
+Without `-f`/`--fetch`, `jef status` SHALL NOT contact any remote. With it, each repository SHALL run `git fetch --prune origin` before its row is computed; a failed fetch SHALL show `fetch failed` in red in its Origin column (the row is still computed from the existing refs otherwise) and make the command exit 3.
 
 #### Scenario: Fetch shows new remote commits
 - **WHEN** `origin/main` gained a commit since the last fetch and `jef status -f` is run

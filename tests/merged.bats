@@ -443,12 +443,6 @@ EOF
     refute_contains $'\033'
 }
 
-@test "merged: -c clears the proxy variables" {
-    run_cmd merged -c -d "$WS"
-    assert_contains "Clear proxy: true"
-    assert_contains "Cleared proxy"
-}
-
 @test "merged: --help documents the flags" {
     run_cmd merged --help
     assert_status 0
@@ -459,7 +453,6 @@ EOF
     assert_contains "-D, --delete"
     assert_contains "-n, --dry-run"
     assert_contains "-y, --yes"
-    assert_contains "-c, --clear-proxy"
 }
 
 @test "merged: takes no positional arguments" {

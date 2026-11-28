@@ -18,7 +18,7 @@ Checkout the following scenario. You have a project `amazing` that contains 10 m
 - Run each repository's own command, such as its database migration, from one `.env` setting (`jef migrate`)
 - Run a command, as a shell string or an argument list, in every repository at once (`jef exec`)
 - List the branch each repository has checked out (`jef which`)
-- Skip directories with `SKIP_DIRS`, override the target with `-d`, and clear proxy variables with `-c`
+- Skip directories with `SKIP_DIRS` and override the target with `-d`
 
 ## Requirements
 - macOS or Linux (Windows is not supported yet)
@@ -65,7 +65,7 @@ Your `.env` lives in the repository clone, so no `.env` migration is needed.
 
   Delete branch 'feat' in 3 repositories? [y/N]
   ```
-- Run `jef fetch` to do a fetch. Add `-c`/`--clear-proxy` to unset proxy variables first.
+- Run `jef fetch` to do a fetch.
 - Run `jef find <branch_name>` to find a branch in local and remote.
 - Run `jef merge <source_branch> <destination_branch>` to merge a branch into another in every repository that has both locally. A branch that exists in no repository is an error (`Branch '<name>' does not exist in any repository`, exit `2`, nothing changed); a repository lacking one of them is skipped. Run `jef merge --abort` to run `git merge --abort` in every repository where a merge is in progress (no branch arguments; the other repositories are skipped, and when none has a merge in progress it prints `No merge in progress` and exits `0`).
 - Run `jef merged` to list, per repository, the local and remote branches already merged into `DEFAULT_BRANCH` (ancestors of it, or squash/rebase-merged: merging them would change nothing). Every repository is fetched first. Use `-l`/`-r` for local or remote only, `-m alpha,beta` (repeatable) for specific repositories, and `-D` to delete the listed branches after confirmation (`-n` to preview, `-y` to skip the question). Example:
@@ -154,22 +154,23 @@ Commands and flags (all accept `-d`/`--directory <dir>` to override `TARGET_DIR`
 | Command | Arguments | Extra flags |
 | --- | --- | --- |
 | `jef checkout` | `<branch>`, or `-b <new_branch> <base>` | `-b`/`--new`, `-m`/`--repo REPOS` |
-| `jef delete` | `<branch>` | `-c`/`--clear-proxy`, `-r`/`--delete-remote-branch`, `-m`/`--repo REPOS`, `-n`/`--dry-run`, `-y`/`--yes` |
+| `jef delete` | `<branch>` | `-r`/`--delete-remote-branch`, `-m`/`--repo REPOS`, `-n`/`--dry-run`, `-y`/`--yes` |
 | `jef exec` | `[--] <command...>` | `-m`/`--repo REPOS`, `-n`/`--dry-run`, `-j`/`--jobs N`, `-b`/`--branch BRANCH` |
-| `jef fetch` | | `-c`/`--clear-proxy`, `-m`/`--repo REPOS`, `-j`/`--jobs N` |
-| `jef find` | `<branch>` | `-c`/`--clear-proxy`, `-m`/`--repo REPOS`, `-j`/`--jobs N` |
-| `jef merge` | `<source_branch> <destination_branch>` | `-c`/`--clear-proxy`, `-m`/`--repo REPOS`, `-n`/`--dry-run`, `--abort` |
-| `jef merged` | | `-c`/`--clear-proxy`, `-l`/`--local`, `-r`/`--remote`, `-m`/`--repo REPOS`, `-D`/`--delete`, `-n`/`--dry-run`, `-y`/`--yes`, `--include-empty` |
+| `jef fetch` | | `-m`/`--repo REPOS`, `-j`/`--jobs N` |
+| `jef find` | `<branch>` | `-m`/`--repo REPOS`, `-j`/`--jobs N` |
+| `jef merge` | `<source_branch> <destination_branch>` | `-m`/`--repo REPOS`, `-n`/`--dry-run`, `--abort` |
+| `jef merged` | | `-l`/`--local`, `-r`/`--remote`, `-m`/`--repo REPOS`, `-D`/`--delete`, `-n`/`--dry-run`, `-y`/`--yes`, `--include-empty` |
 | `jef migrate` | | `-m`/`--repo REPOS`, `-n`/`--dry-run`, `-j`/`--jobs N`, `-b`/`--branch BRANCH` |
-| `jef pull` | `<branch>` | `-c`/`--clear-proxy`, `-m`/`--repo REPOS` |
-| `jef push` | `<branch>` | `-c`/`--clear-proxy`, `-m`/`--repo REPOS`, `-n`/`--dry-run` |
-| `jef rebase` | `<branch> <onto_branch>` | `-c`/`--clear-proxy`, `-m`/`--repo REPOS`, `-p`/`--push`, `-n`/`--dry-run`, `-y`/`--yes` |
+| `jef pull` | `<branch>` | `-m`/`--repo REPOS` |
+| `jef push` | `<branch>` | `-m`/`--repo REPOS`, `-n`/`--dry-run` |
+| `jef rebase` | `<branch> <onto_branch>` | `-m`/`--repo REPOS`, `-p`/`--push`, `-n`/`--dry-run`, `-y`/`--yes` |
 | `jef stash` | | `-u`/`--include-untracked`, `--clear`, `--pop`, `--list`, `-m`/`--repo REPOS`, `-n`/`--dry-run`, `-y`/`--yes` (with `--clear`) |
-| `jef status` | | `-c`/`--clear-proxy`, `-f`/`--fetch`, `-m`/`--repo REPOS` |
-| `jef sync` | | `-c`/`--clear-proxy`, `-r`/`--rebase`, `-m`/`--repo REPOS`, `-j`/`--jobs N`, `-n`/`--dry-run`, `-y`/`--yes` |
+| `jef status` | | `-f`/`--fetch`, `-m`/`--repo REPOS` |
+| `jef sync` | | `-r`/`--rebase`, `-m`/`--repo REPOS`, `-j`/`--jobs N`, `-n`/`--dry-run`, `-y`/`--yes` |
 | `jef which` | | `-m`/`--repo REPOS` |
 
 Notes:
+- Proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and their lower-case forms) are passed to git unchanged. To bypass a proxy for one run, use `env -u HTTPS_PROXY -u https_proxy jef <command>`.
 - `-m`/`--repo REPOS` (every repository command: `checkout`, `delete`, `fetch`, `find`, `merge`, `merged`, `migrate`, `pull`, `push`, `rebase`, `stash`, `status`, `sync`, `which`) limits the command to the named repositories, given by directory name. All of these name the same two repositories (the names accumulate):
 
   ```
@@ -234,7 +235,6 @@ The command highlights whether the specified branch (develop in this case) exist
 
     Target directory           : /home/users/Documents/application/dev
     Branch to find             : develop
-    Clear proxy                : false
 
 
     +---------------------+-------+--------+

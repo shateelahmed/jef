@@ -15,7 +15,6 @@ setup() { setup_workspace; }
     assert_status 0
     assert_contains "Target directory           : $WS"
     assert_contains "Branch to find             : feat"
-    assert_contains "Clear proxy                : false"
     assert_contains "| Directory"
     assert_contains "Local"
     assert_contains "Remote"
@@ -29,12 +28,6 @@ setup() { setup_workspace; }
     [ -z "$(table_row skipme)" ]
     [ -z "$(table_row plain)" ]
     case "$(table_row alpha)" in *✘*✘*) ;; *) echo "$output"; return 1 ;; esac
-}
-
-@test "find -c: clears the proxy" {
-    run_cmd find -c -d "$WS" feat
-    assert_contains "Clear proxy                : true"
-    assert_contains "Cleared proxy"
 }
 
 @test "find: requires exactly one argument" {

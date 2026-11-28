@@ -335,14 +335,3 @@ conflict_on() {
     assert_contains "Jobs: 2"
 }
 
-@test "sync: -c clears the proxy" {
-    branch_with_commit alpha feat
-    commit_on alpha m.txt
-    setup_git_spy
-    export HTTPS_PROXY="http://proxy.invalid:1"
-    run_cmd sync -y -c -d "$WS"
-    assert_status 0
-    assert_contains "Cleared proxy"
-    [ -s "$JEF_SPY_LOG" ]
-    refute grep -q "HTTPS_PROXY=http://proxy.invalid" "$JEF_SPY_LOG"
-}

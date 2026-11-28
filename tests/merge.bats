@@ -16,7 +16,6 @@ setup() { setup_workspace; }
     assert_status 0
     assert_contains "Source branch: src"
     assert_contains "Target branch: dst"
-    assert_contains "Clear proxy: false"
     assert_contains "Working directory alpha"
     refute_contains "Working directory beta"
     [ "$(current_branch alpha)" = dst ]

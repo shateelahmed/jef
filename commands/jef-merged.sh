@@ -19,7 +19,6 @@ source "$script_location/lib/cli.sh"
 cli_name="merged"
 cli_description="List (and optionally delete) branches already merged into the default branch"
 cli_positionals=""
-cli_accepts_proxy=true
 cli_extra_flags=(
     "l|local|only_local|Only local branches (default: local and remote)"
     "r|remote|only_remote|Only remote (origin) branches"
@@ -74,14 +73,11 @@ else
 fi
 
 echo "Target directory: ${green}$target_directory${reset}"
-echo "Clear proxy: ${green}$clear_proxy${reset}"
 echo "Branches: ${green}$scope_text${reset}"
 echo "Repositories: ${green}${repo_filter:-all}${reset}"
 echo "Delete: ${green}$delete_branches${reset}"
 echo "Dry run: ${green}$dry_run${reset}"
 echo "Protected: ${green}$protected_text${reset}"
-
-source "$script_location/lib/clear-proxy.sh"
 
 # git merge-tree --write-tree (used to spot squash and rebase merges) needs git 2.38
 merge_tree_supported=false

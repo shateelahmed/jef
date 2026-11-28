@@ -75,7 +75,7 @@ When a step fails in a repository (uncommitted changes, fetch, default branch no
 - **THEN** the plan is printed under "Would sync these branches (merge <default> into each, then push where on origin):", nothing is asked or changed and the command exits 0
 
 ### Requirement: Repository selection and parallel jobs
-`-m`/`--repo REPOS` (comma or space separated, repeatable) SHALL limit the run and the summary to the named repositories; an unknown name SHALL exit 2 before any change. `-j`/`--jobs N` SHALL cap the number of repositories processed at once; without it all selected repositories run at once. `-c`/`--clear-proxy` SHALL clear proxy variables before any git command contacts a remote.
+`-m`/`--repo REPOS` (comma or space separated, repeatable) SHALL limit the run and the summary to the named repositories; an unknown name SHALL exit 2 before any change. `-j`/`--jobs N` SHALL cap the number of repositories processed at once; without it all selected repositories run at once.
 
 #### Scenario: Only named repositories
 - **WHEN** `jef sync -y -m alpha` is run

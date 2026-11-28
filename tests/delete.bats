@@ -12,7 +12,6 @@ setup() { setup_workspace; }
     run_cmd delete -y -d "$WS" feat
     assert_status 0
     assert_contains "Branch to delete: feat"
-    assert_contains "Clear proxy: false"
     assert_contains "Delete remote branch: false"
     assert_contains "local deleted: alpha"
     assert_contains "local deleted: beta"

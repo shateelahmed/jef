@@ -19,7 +19,6 @@ source "$script_location/lib/cli.sh"
 cli_name="rebase"
 cli_description="Rebase one branch onto another in every repository that has both"
 cli_positionals="<branch> <onto_branch>"
-cli_accepts_proxy=true
 cli_extra_flags=(
     "p|push|push_after|Force-push (--force-with-lease) the rebased branch to origin"
     "n|dry-run|dry_run|Show what would happen without changing anything"
@@ -50,11 +49,8 @@ echo "Target directory: ${green}$target_directory${reset}"
 echo "Repositories: ${green}${repo_filter:-all}${reset}"
 echo "Branch: ${green}$branch_to_rebase${reset}"
 echo "Onto: ${green}$onto_branch${reset}"
-echo "Clear proxy: ${green}$clear_proxy${reset}"
 echo "Push: ${green}$push_after${reset}"
 echo "Dry run: ${green}$dry_run${reset}"
-
-source "$script_location/lib/clear-proxy.sh"
 
 # Plan results per repository, kept in parallel indexed arrays (bash 3.2 has no associative
 # arrays) keyed by the repository's position in repo_list, so each repository is queried once.

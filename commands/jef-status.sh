@@ -19,7 +19,6 @@ source "$script_location/lib/cli.sh"
 cli_name="status"
 cli_description="Show each repository's branch, origin position, local changes, stashes and operation in progress"
 cli_positionals=""
-cli_accepts_proxy=true
 cli_extra_flags=(
     "f|fetch|do_fetch|Run 'git fetch --prune origin' in every repository first (default: no network)"
 )
@@ -34,9 +33,6 @@ source "$script_location/lib/common.sh"
 echo "Target directory: ${green}$target_directory${reset}"
 echo "Repositories: ${green}${repo_filter:-all}${reset}"
 echo "Fetch: ${green}$do_fetch${reset}"
-echo "Clear proxy: ${green}$clear_proxy${reset}"
-
-source "$script_location/lib/clear-proxy.sh"
 
 # Repositories: all of them, or only those named with -m (narrowed by list_repos)
 list_repos

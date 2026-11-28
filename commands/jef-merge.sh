@@ -19,7 +19,6 @@ source "$script_location/lib/cli.sh"
 cli_name="merge"
 cli_description="Merge one branch into another in every repository that has both"
 cli_positionals="<source_branch> <destination_branch>"
-cli_accepts_proxy=true
 cli_extra_flags=(
     "n|dry-run|dry_run|Show what would happen without changing anything"
     "|abort|abort|Abort the merge in progress in every repository (takes no branches)"
@@ -43,8 +42,6 @@ if $abort; then
     echo "Repositories: ${green}${repo_filter:-all}${reset}"
     echo "Action: ${green}abort${reset}"
     echo "Dry run: ${green}$dry_run${reset}"
-
-    source "$script_location/lib/clear-proxy.sh"
 
     list_repos
     any_merge=false
@@ -104,10 +101,7 @@ echo "Target directory: ${green}$target_directory${reset}"
 echo "Repositories: ${green}${repo_filter:-all}${reset}"
 echo "Source branch: ${green}$source_branch${reset}"
 echo "Target branch: ${green}$target_branch${reset}"
-echo "Clear proxy: ${green}$clear_proxy${reset}"
 echo "Dry run: ${green}$dry_run${reset}"
-
-source "$script_location/lib/clear-proxy.sh"
 
 list_repos
 require_branches_somewhere "$source_branch" "$target_branch"

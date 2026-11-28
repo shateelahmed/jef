@@ -1,7 +1,7 @@
 # target-discovery Specification
 
 ## Purpose
-Shared behaviour every jef command uses to decide which repositories to operate on: configuration loading, target directory resolution, child-directory iteration, directory skipping, and optional proxy clearing.
+Shared behaviour every jef command uses to decide which repositories to operate on: configuration loading, target directory resolution, child-directory iteration, directory skipping.
 
 ## Requirements
 
@@ -98,21 +98,6 @@ The system SHALL skip any child directory whose name matches an entry in `SKIP_D
 #### Scenario: Empty SKIP_DIRS
 - **WHEN** `SKIP_DIRS` is empty or unset
 - **THEN** no directory is skipped
-
-### Requirement: Optional proxy clearing
-Commands that contact a remote (including `jef fetch`) SHALL accept `-c`/`--clear-proxy`, and when given SHALL unset `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` (upper and lower case) before running git and print "Cleared proxy". When the flag is not given, no command SHALL change the proxy variables or print "Cleared proxy".
-
-#### Scenario: Proxy cleared
-- **WHEN** the user runs a remote-contacting command with `--clear-proxy`
-- **THEN** proxy variables are unset for that run and "Cleared proxy" is printed
-
-#### Scenario: Fetch with proxy clearing
-- **WHEN** the user runs `jef fetch -c`
-- **THEN** proxy variables are unset before fetching and "Cleared proxy" is printed
-
-#### Scenario: Flag omitted
-- **WHEN** the user runs any jef command (for example `jef fetch` or `jef which`) without `-c`/`--clear-proxy` while `HTTPS_PROXY` is set
-- **THEN** `HTTPS_PROXY` stays set for git and "Cleared proxy" is not printed
 
 ### Requirement: Argument count validation
 Commands that take positional arguments SHALL exit with status 2 and a message stating the required and provided counts when the number of positional arguments is wrong, using the singular "argument" when exactly one is required. An unrecognised option SHALL also exit with status 2.
@@ -234,3 +219,14 @@ A name given to `-m` that is not a repository the command would visit SHALL prin
 #### Scenario: Entry for a repository left out
 - **WHEN** `MIGRATE_CMDS` has entries for `alpha` and `beta` and `jef migrate -m alpha` is run
 - **THEN** only `alpha`'s command runs and no warning mentions `beta`
+
+### Requirement: Proxy environment left as is
+No jef command SHALL change the proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, upper and lower case) or offer an option to; git runs with the environment it was started with. `-c` and `--clear-proxy` SHALL be unknown options (exit 2) for every command.
+
+#### Scenario: Proxy kept
+- **WHEN** `HTTPS_PROXY` is set and `jef fetch` is run
+- **THEN** git runs with `HTTPS_PROXY` unchanged
+
+#### Scenario: Removed flag
+- **WHEN** `jef fetch -c` or `jef fetch --clear-proxy` is run
+- **THEN** an unknown-option usage error is printed and the command exits 2

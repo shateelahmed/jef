@@ -2,7 +2,7 @@
 # (lib/cli.sh is sourced first so --help and usage errors work without a target).
 #
 # Deliberately NOT sourced here: lib/spinner.sh (installs signal traps; only
-# find and which source it) and lib/clear-proxy.sh (must run after the banner).
+# find and which source it).
 # shellcheck disable=SC2154 # script_location is set by the sourcing command
 source "$script_location/lib/load-env.sh"
 source "$script_location/lib/env-list.sh"

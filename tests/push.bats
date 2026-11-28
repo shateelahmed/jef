@@ -13,7 +13,6 @@ setup() { setup_workspace; }
     run_cmd push -d "$WS" feat
     assert_status 0
     assert_contains "Branch to push: feat"
-    assert_contains "Clear proxy: false"
     assert_contains "Working directory alpha"
     assert_contains "Working directory beta"
     refute_contains "Working directory gamma"

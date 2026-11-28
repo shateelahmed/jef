@@ -41,7 +41,6 @@ repo_snapshot() {
     assert_contains "Target directory: $WS"
     assert_contains "Repositories: all"
     assert_contains "Fetch: false"
-    assert_contains "Clear proxy: false"
     [ "$(row_of Repository)" = "Repository|Branch|Origin|Changes|Stashes|State" ]
     assert_row alpha "alpha|main|up to date|clean|-"
     assert_row beta "beta|main|up to date|clean|-"

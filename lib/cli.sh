@@ -5,7 +5,6 @@
 #   cli_name           command name without the "jef-" prefix, e.g. "delete"
 #   cli_description    one-line description
 #   cli_positionals    usage placeholder for positional arguments, e.g. "<branch>" (may be empty)
-#   cli_accepts_proxy  "true" if the command takes -c/--clear-proxy (default: false)
 #   cli_extra_flags    optional array of "short|long|variable|description" entries,
 #                      e.g. "r|delete-remote-branch|delete_remote_branch|Also delete the remote branch"
 #                      (leave the short letter empty for a long-only flag: "|include-empty|include_empty|...")
@@ -27,7 +26,7 @@
 #
 # (declare "n|dry-run|dry_run|..." for commands that support --dry-run; see lib/repos.sh finish_run)
 # parse_options "$@" then sets: target_directory (only when -d is given),
-# clear_proxy, each extra-flag variable (true/false) and the cli_positional array.
+# each extra-flag variable (true/false) and the cli_positional array.
 
 # Print the command's usage (synopsis, description, options).
 print_usage() {
@@ -38,9 +37,6 @@ print_usage() {
     echo
     echo "Options:"
     printf "  %-28s %s\n" "-d, --directory DIR" "Target directory (overrides TARGET_DIR)"
-    if [ "${cli_accepts_proxy:-false}" = true ]; then
-        printf "  %-28s %s\n" "-c, --clear-proxy" "Unset proxy variables before contacting remotes"
-    fi
     for flag in "${cli_extra_flags[@]}"; do
         IFS='|' read -r short long var desc <<< "$flag"
         if [ -z "$short" ]; then
@@ -154,7 +150,6 @@ parse_options() {
     local optstring=":d:h" args
     args=()
     cli_positional=()
-    clear_proxy=false
 
     if [ "${cli_pass_through:-false}" = true ]; then
         _split_pass_through "$@"
@@ -165,9 +160,6 @@ parse_options() {
         fi
     fi
 
-    if [ "${cli_accepts_proxy:-false}" = true ]; then
-        optstring+="c"
-    fi
     for flag in "${cli_extra_flags[@]}"; do
         IFS='|' read -r short long var desc <<< "$flag"
         optstring+="$short" # empty for a long-only flag
@@ -193,9 +185,6 @@ parse_options() {
     for arg in "$@"; do
         case "$arg" in
         --directory) args+=("-d") ;;
-        --clear-proxy)
-            if [ "${cli_accepts_proxy:-false}" = true ]; then args+=("-c"); else args+=("$arg"); fi
-            ;;
         --*)
             bad=""
             for flag in "${cli_extra_flags[@]}"; do
@@ -229,7 +218,6 @@ parse_options() {
     while getopts "$optstring" opt "${args[@]}"; do
         case "$opt" in
         d) target_directory="$OPTARG" ;;
-        c) clear_proxy=true ;;
         :) usage_error "option '-$OPTARG' requires an argument" ;;
         \?)
             bad="-$OPTARG"

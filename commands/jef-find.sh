@@ -19,7 +19,6 @@ source "$script_location/lib/cli.sh"
 cli_name="find"
 cli_description="Show whether a branch exists locally and on the remote in each repository"
 cli_positionals="<branch>"
-cli_accepts_proxy=true
 cli_value_flags=(
     "m|repo|repo_filter|REPOS||list|Only these repositories: -m a,b or -m \"a b\" or -m a -m b (also --repo a, --repo=a,b)"
     "j|jobs|parallel_jobs|N|1|posint|Look up up to N repositories at once (default 1)")
@@ -38,9 +37,7 @@ fi
 echo -e "Target directory           : ${green}$target_directory${reset}"
 echo -e "Repositories               : ${green}${repo_filter:-all}${reset}"
 echo -e "Branch to find             : ${green}$branch_to_find${reset}"
-echo -e "Clear proxy                : ${green}$clear_proxy${reset}"
 
-source "$script_location/lib/clear-proxy.sh"
 source "$script_location/lib/spinner.sh"
 
 # Initialize dynamic arrays for the table
@@ -108,7 +105,6 @@ remote_cell_width=6
 col1_width=$(max_length "$header1" "${directories[@]}")
 col2_width=$(max_length "$header2" "xxxxx")
 col3_width=$(max_length "$header3" "xxxxxx")
-
 
 # Define table borders dynamically
 border_top="+$(printf -- '-%.0s' $(seq $((col1_width + 2))))+$(printf -- '-%.0s' $(seq $((col2_width + 2))))+$(printf -- '-%.0s' $(seq $((col3_width + 2))))+"

@@ -86,28 +86,14 @@ run_spec() {
     done
 }
 
-@test "proxy: -c clears proxy variables for git, no -c leaves them" {
+@test "proxy: HTTPS_PROXY and http_proxy reach git unchanged" {
     setup_git_spy
     export HTTPS_PROXY=http://proxy.invalid:3128
     export http_proxy=http://proxy.invalid:3128
-    local spec
-    # Every network command clears the proxy with -c.
-    for spec in fetch: find:feat pull:main push:main merge:main,main delete:nope; do
-        : > "$JEF_SPY_LOG"
-        run_spec "$spec" -c -d "$WS"
-        assert_contains "Cleared proxy"
-        [ -s "$JEF_SPY_LOG" ]
-        refute grep -q "proxy.invalid" "$JEF_SPY_LOG"
-    done
-    # Without -c the variables pass through (shared code path: one command).
     : > "$JEF_SPY_LOG"
-    run_spec fetch: -d "$WS"
-    refute_contains "Cleared proxy"
+    run_cmd fetch -d "$WS"
+    assert_status 0
     [ -s "$JEF_SPY_LOG" ]
-    grep -q "HTTPS_PROXY=http://proxy.invalid:3128" "$JEF_SPY_LOG"
+    grep -q "HTTPS_PROXY=http://proxy.invalid:3128 http_proxy=http://proxy.invalid:3128" "$JEF_SPY_LOG"
 }
 
-@test "proxy: --clear-proxy is the long form of -c" {
-    run_cmd find --clear-proxy -d "$WS" feat
-    assert_contains "Cleared proxy"
-}
