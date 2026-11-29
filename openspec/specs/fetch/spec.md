@@ -13,11 +13,15 @@ The system SHALL run `git fetch --all --prune` in every repository in the target
 - **THEN** every non-skipped repository is fetched with pruning
 
 ### Requirement: Parallel fetch
-`jef fetch` SHALL accept `-j N` / `--jobs N` where N is a positive integer (default 1) and fetch up to N repositories concurrently. The per-repository output SHALL be printed in the normal repository order regardless of completion order, followed by the usual summary, and the exit status SHALL be 3 if any repository failed. With N of 1 the output SHALL be unchanged. An N that is not a positive integer, or a missing value, SHALL be a usage error with exit status 2.
+`jef fetch` SHALL accept the global `-j N` / `--jobs N` option, where N is a positive integer that defaults to the number of CPUs, and fetch up to N repositories concurrently. Per-repository output SHALL be printed in the normal repository order regardless of completion order, followed by the usual summary; the exit status SHALL be 3 if any repository failed. With N of 1 the output SHALL be unchanged. An N that is not a positive integer SHALL be a usage error with exit status 2.
 
 #### Scenario: Ordered output
 - **WHEN** the user runs `jef fetch -j 4`
-- **THEN** the output equals that of `jef fetch` and the summary counts every repository
+- **THEN** the output equals that of `jef fetch -j 1` and the summary counts every repository
+
+#### Scenario: Default job count
+- **WHEN** the user runs `jef fetch` without `-j`
+- **THEN** up to as many repositories as there are CPUs are fetched at once
 
 #### Scenario: Invalid job count
 - **WHEN** the user runs `jef fetch -j 0`

@@ -1,0 +1,23 @@
+## MODIFIED Requirements
+
+### Requirement: Progress indicator
+While remote lookups run, `jef find` SHALL show a progress line "N/M repositories" on stderr when stderr is a terminal, updated as repositories finish and cleared before the table is printed. When stderr is not a terminal no progress is written.
+
+#### Scenario: Spinner
+- **WHEN** remote lookups are in progress and stderr is a terminal
+- **THEN** a progress line such as "2/5 repositories" is shown and is cleared before the table appears
+
+#### Scenario: Redirected stderr
+- **WHEN** the user runs `jef find feature-x 2>/dev/null`
+- **THEN** no progress text is written and the table is printed on stdout
+
+### Requirement: Parallel lookup
+`jef find` SHALL accept the global `-j N` / `--jobs N` option, where N is a positive integer that defaults to the number of CPUs, and look up up to N repositories concurrently. The table rows SHALL be in the normal repository order and the output SHALL equal that with N of 1. An N that is not a positive integer SHALL be a usage error with exit status 2.
+
+#### Scenario: Ordered table
+- **WHEN** the user runs `jef find -j 4 feature-x`
+- **THEN** the table is identical to the one printed with `-j 1`
+
+#### Scenario: Invalid job count
+- **WHEN** the user runs `jef find -j abc feature-x`
+- **THEN** a usage error is printed and the exit status is 2

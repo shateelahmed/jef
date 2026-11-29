@@ -92,17 +92,6 @@ A repository whose fetch fails SHALL be reported as failed (exit status 3), its 
 - **WHEN** the user runs `jef merged -r`
 - **THEN** only `remote:` lines are printed
 
-### Requirement: Repository filter
-`-m`/`--repo` SHALL limit the run to the named repositories. Names are comma or space separated and the flag can be repeated. A name that is not a git repository in the target directory, or is listed in `SKIP_DIRS`, SHALL be a usage error (exit status 2).
-
-#### Scenario: Several repositories
-- **WHEN** the user runs `jef merged -m alpha,beta -m gamma`
-- **THEN** only alpha, beta and gamma are examined
-
-#### Scenario: Unknown name
-- **WHEN** the user runs `jef merged -m nope`
-- **THEN** an error and the usage are printed and the exit status is 2
-
 ### Requirement: Checked-out branch is kept
 A merged branch that is checked out in any worktree (the main one or an added one) SHALL be listed with the note `(checked out, kept)` and SHALL NOT be deleted locally. The command SHALL NOT switch branches.
 
@@ -163,27 +152,24 @@ With `-D`, `-n`/`--dry-run` SHALL print "Would delete these merged branches:" fo
 - **WHEN** the user runs `jef merged -D -n -y` and `alpha` has merged branch `feat` locally and on origin
 - **THEN** the output has `Would delete these merged branches:`, `  Total: 2 branches in 1 repository`, `  alpha (2)`, `    local (1)`, `      - feat`, `    remote (1)`, `      - origin/feat`, no question is asked and no branch is removed
 
-### Requirement: Repeatable list flags
-Value flags of type `list` in the shared option parser SHALL accumulate: each repeated occurrence (`-m a`, `--repo b`, `--repo=c`) SHALL be appended to the value, separated by a space.
-
-#### Scenario: Repeated flag
-- **WHEN** the user runs `jef merged -m alpha --repo=beta`
-- **THEN** the repository filter is `alpha beta`
-
 ### Requirement: Protected branches
-Branches matching `PROTECTED_BRANCHES` (comma separated names or glob patterns, from `.env`) SHALL never be listed or deleted, locally or on origin. The default branch and origin's HEAD branch SHALL always be protected. Patterns SHALL NOT be expanded against files. An entry containing whitespace SHALL be an error (exit 2) before any work. The banner SHALL show `Protected: <entries joined by ", ">` or `Protected: default branch only`.
+`protected_branches` (an array of branch names or glob patterns) SHALL list branches that are never listed or deleted, locally or on origin; `default_branch` and origin's HEAD branch are always protected. Patterns match branch names only. A value that is not an array of strings SHALL be a configuration error naming `protected_branches` (exit 1). The banner SHALL show `Protected: <entries joined by ", ">`, or `Protected: default branch only` when it is empty or unset.
 
 #### Scenario: Names and patterns
-- **WHEN** `PROTECTED_BRANCHES="dev, release/*"` and a repository has merged branches `dev`, `release/1.0` and `feat`
+- **WHEN** `protected_branches = ["dev", "release/*"]` and a repository has merged branches `dev`, `release/1.0` and `feat`
 - **THEN** only `feat` is listed and deleted, and the banner shows `Protected: dev, release/*`
 
 #### Scenario: No expansion
-- **WHEN** `PROTECTED_BRANCHES=qa*` and the current directory contains a file `qa-file`
+- **WHEN** `protected_branches = ["qa*"]` and the current directory contains a file `qa-file`
 - **THEN** a branch `qa-two` is still protected
 
+#### Scenario: Default branch always protected
+- **WHEN** `default_branch = "main"` and `protected_branches` is unset
+- **THEN** `main` is never listed or deleted and the banner shows `Protected: default branch only`
+
 #### Scenario: Space separated list rejected
-- **WHEN** `PROTECTED_BRANCHES="dev qa"` and the user runs `jef merged -D -y`
-- **THEN** it prints `Invalid PROTECTED_BRANCHES: 'dev qa' contains spaces; separate entries with commas`, exits 2 and nothing is deleted
+- **WHEN** `protected_branches = "dev qa"` (a string instead of an array) and the user runs `jef merged -D -y`
+- **THEN** the configuration error names `protected_branches`, the exit status is 1 and nothing is deleted
 
 ### Requirement: Branches without own commits
 A merged branch whose tip is on the first-parent history of the base SHALL be listed with the note `(no commits, kept)` and SHALL NOT be deleted, unless `--delete` is combined with the long-only flag `--include-empty`. Only branches that are ancestors of the base SHALL be checked; squash and rebase merged branches are never empty.
@@ -210,3 +196,18 @@ Deletion SHALL only remove a branch that still points at the commit recorded by 
 #### Scenario: Local branch moved
 - **WHEN** a local branch gets a new commit after the scan
 - **THEN** it is kept and marked `(changed since scan, kept)`
+
+### Requirement: Parallel scan
+`jef merged` SHALL scan repositories concurrently with the global `-j`/`--jobs N` option, where N is a positive integer that defaults to the number of CPUs. Each repository's result SHALL be printed in the normal repository order regardless of completion order, and the listed branches and summary SHALL be the same for any N.
+
+#### Scenario: Default job count
+- **WHEN** `jef merged` is run without `-j`
+- **THEN** up to as many repositories as there are CPUs are scanned at once
+
+#### Scenario: Same output for any job count
+- **WHEN** `jef merged -j 2` and `jef merged -j 1` are run on the same repositories
+- **THEN** the output is identical
+
+#### Scenario: Invalid job count
+- **WHEN** `jef merged -j 0` is run
+- **THEN** a usage error is printed and the exit status is 2

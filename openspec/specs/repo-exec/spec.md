@@ -24,7 +24,7 @@ A command that exits 0 SHALL count as done; any other exit status SHALL print "E
 - **THEN** `alpha` shows "Exited with status 1", the other repositories still run and the exit status is 3
 
 ### Requirement: Shell string or argument list
-With exactly one argument, `jef exec` SHALL run it as `bash -c "<argument>"`, so pipes, `&&`, `;`, redirects, quotes and variables work. With two or more arguments it SHALL run them as the command and its arguments exactly as given, with no further splitting or expansion. Each command SHALL run with the repository as its working directory, `JEF_REPO` set to the repository's directory name, and stdin from `/dev/null`.
+With exactly one argument, `jef exec` SHALL run it with `sh -c "<argument>"` on Unix and `cmd /C "<argument>"` on Windows, so pipes, `&&`, `;`, redirects, quotes and variables work. With two or more arguments it SHALL run them as the command and its arguments exactly as given, with no shell. Each command SHALL run with the repository as its working directory, `JEF_REPO` set to the repository's directory name, and stdin from the null device.
 
 #### Scenario: Shell string
 - **WHEN** `jef exec 'git log --oneline | wc -l'` is run
@@ -39,11 +39,11 @@ With exactly one argument, `jef exec` SHALL run it as `bash -c "<argument>"`, so
 - **THEN** each repository prints its own directory name
 
 ### Requirement: Command options are not jef options
-For `jef exec`, option parsing SHALL stop at the first word that is not a jef option or the value of one, or at `--` (which is dropped): from there on every word, including `-h`, `--help`, `-n`, `-1` and `--dry-run`, SHALL be part of the command. jef options SHALL be given before the command. Other commands SHALL parse options as before.
+For `jef exec` the command is the trailing argument list: option parsing stops at the first word that is not a jef option or the value of one, and from there on every word, including `-h`, `--help`, `-n`, `-1` and `--dry-run`, is part of the command. The jef options of exec (`-m`, `-d`, `-j`, `-b`, `-n`, `--no-color`) SHALL be given before the command words. A leading `--` is dropped. Other commands SHALL parse options as before.
 
 #### Scenario: Command flags passed through
 - **WHEN** `jef exec -m alpha git log -1 --dry-run` is run
-- **THEN** only `alpha` runs `git log -1 --dry-run` (jef's dry run is not turned on)
+- **THEN** only `alpha` runs `git log -1 --dry-run` and jef's dry run is not turned on
 
 #### Scenario: Help flag inside the command
 - **WHEN** `jef exec grep -h foo README.md` is run
@@ -68,8 +68,8 @@ With `-n`/`--dry-run`, `jef exec` SHALL print "Would run: <command>" under each 
 - **THEN** only `beta` runs the command and `alpha` is skipped
 
 ### Requirement: Exec parallel jobs
-`-j`/`--jobs N` SHALL run up to N repositories at once (default 1, which streams output as it comes). With N above 1 each repository's output SHALL be kept and printed in the usual repository order once it has finished, with the same headers, failure lines, summary and exit status as a sequential run.
+The global `-j`/`--jobs N` option, given before the command, SHALL run up to N repositories at once. It defaults to 1, which streams output as it comes. With N above 1 each repository's output SHALL be kept and printed in the usual repository order once it has finished, with the same headers, failure lines, summary and exit status as a sequential run.
 
 #### Scenario: Parallel run
-- **WHEN** `jef exec -j 4 'sleep 1; echo "$JEF_REPO"'` is run over 3 repositories
-- **THEN** it takes about one second, and the output shows the repositories in order, each with its own name
+- **WHEN** `jef exec -j 4 'echo "$JEF_REPO"'` is run over 3 repositories
+- **THEN** the output is identical to that of `jef exec -j 1 'echo "$JEF_REPO"'`, with the repositories in order and each printing its own name

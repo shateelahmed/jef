@@ -1,0 +1,24 @@
+# jef configuration example. Every key is optional; unknown keys are an error.
+# Copy it to the file that `jef config path` prints, or run `jef config init`
+# (imports ~/.jef/.env when it exists) or `jef config edit`.
+
+# Directory whose first-level git repositories jef works on. A leading ~ is expanded.
+# JEF_TARGET_DIR and -d/--directory override it.
+target_dir = "~/code"
+
+# The default branch: `jef sync` pulls it and brings it into every other branch;
+# `jef merged` and `jef delete` use it too.
+default_branch = "main"
+
+# Branches `jef merged` never lists or deletes (names or glob patterns).
+# The default branch and origin's HEAD branch are always protected.
+protected_branches = ["dev", "qa", "release/*"]
+
+# Directory names every command skips (exact names).
+skip_dirs = ["archived"]
+
+# Commands for `jef migrate`, by repository directory name. Repositories without
+# an entry are skipped. Commands get no terminal input, so use
+# "docker exec <container> ..." without -it.
+[migrate]
+order-service = "docker exec order-app php artisan migrate --force"

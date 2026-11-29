@@ -5,52 +5,19 @@ Shared behaviour every jef command uses to decide which repositories to operate 
 
 ## Requirements
 
-### Requirement: Configuration from .env
-The system SHALL load environment variables from a `.env` file located in the jef installation root when that file exists, and SHALL continue without error when it does not.
-
-#### Scenario: .env present
-- **WHEN** a `.env` file exists in the installation root
-- **THEN** its variables (`TARGET_DIR`, `DEFAULT_BRANCH`, `SKIP_DIRS`) are exported for the command
-
-#### Scenario: .env absent
-- **WHEN** no `.env` file exists
-- **THEN** the command proceeds using only flags and the existing environment
-
-### Requirement: .env is parsed as data
-The system SHALL read `.env` as data and never execute it. Each non-blank, non-comment line of the form `KEY=VALUE` defines a variable. Surrounding whitespace is trimmed, and one pair of surrounding single or double quotes around the value is removed. Only keys made of letters, digits and underscores, not starting with a digit, are accepted; other lines are ignored.
-
-#### Scenario: Unquoted value with spaces
-- **WHEN** `.env` contains `SKIP_DIRS=archived, playground` without quotes
-- **THEN** `SKIP_DIRS` is `archived, playground` and no command named `playground` is run
-
-#### Scenario: Quoted value
-- **WHEN** `.env` contains `SKIP_DIRS="archived, playground"` or the same value in single quotes
-- **THEN** `SKIP_DIRS` is `archived, playground`
-
-#### Scenario: Comments, blank lines and invalid keys
-- **WHEN** `.env` contains blank lines, `# comment` lines, and lines whose key is not a valid variable name
-- **THEN** those lines are ignored and nothing in them is executed
-
-### Requirement: Home expansion in .env values
-A `.env` value that is `~`, `$HOME` or `${HOME}`, or starts with one of them followed by `/`, SHALL have that leading part replaced by the value of `HOME`. No other expansion SHALL be performed: not other variables, not `~user`, and not command substitution.
-
-#### Scenario: Leading home reference expands
-- **WHEN** `.env` contains `TARGET_DIR=~/code`, `TARGET_DIR=$HOME/code` or `TARGET_DIR=${HOME}/code`
-- **THEN** `TARGET_DIR` is the value of `HOME` followed by `/code`
-
-#### Scenario: Nothing else expands
-- **WHEN** `.env` contains `TARGET_DIR=~other/code`, `TARGET_DIR=$HOMEDIR/code`, `TARGET_DIR=/x/$HOME` or `TARGET_DIR=$(echo /x)`
-- **THEN** the value is kept literally
-
 ### Requirement: Target directory resolution
-The system SHALL use the directory given by `-d`/`--directory` as the target directory, falling back to `TARGET_DIR`, and SHALL exit with status 1 and an explanatory message when neither is set or the path is not a directory. Target directory paths containing spaces or other shell-special characters SHALL work.
+The system SHALL use the first of these as the target directory: the `-d`/`--directory` option, the `JEF_TARGET_DIR` environment variable, the `target_dir` configuration key. It SHALL exit with status 1 and a message when none is set or the path is not a directory. Paths containing spaces or other shell-special characters SHALL work.
 
 #### Scenario: Flag overrides env
-- **WHEN** `TARGET_DIR` is set and the user passes `--directory /other`
+- **WHEN** `JEF_TARGET_DIR` and `target_dir` are set and the user passes `--directory /other`
 - **THEN** `/other` is used as the target directory
 
+#### Scenario: Env overrides config
+- **WHEN** `JEF_TARGET_DIR=/env` and `target_dir = "/cfg"` are set and no flag is given
+- **THEN** `/env` is used
+
 #### Scenario: No target configured
-- **WHEN** neither `-d` nor `TARGET_DIR` is provided
+- **WHEN** no option, environment variable or configuration value gives a target
 - **THEN** the command prints that the target directory is not set, exits with status 1 and does not touch any repository
 
 #### Scenario: Invalid target
@@ -81,34 +48,42 @@ The system SHALL operate only on immediate child directories of the target direc
 - **THEN** commands operate on it and show its full name
 
 ### Requirement: Skipping directories
-The system SHALL skip any child directory whose name matches an entry in `SKIP_DIRS`, a comma separated list, in every command. Whitespace around entries is ignored and empty entries are skipped. An entry containing whitespace SHALL be an error: the command prints `Invalid SKIP_DIRS: '<entry>' contains spaces; separate entries with commas` to stderr and exits 2 before touching any repository, except that `--help` still exits 0.
+The system SHALL skip any child directory whose name exactly matches an entry of the `skip_dirs` array in the configuration, in every command. Entries are used as given: literal names, not globs, and a name containing spaces is an ordinary name. A `skip_dirs` value that is not an array of strings SHALL be a configuration error naming `skip_dirs` (exit 1).
 
 #### Scenario: Comma separated list
-- **WHEN** `SKIP_DIRS="archived, playground"` and the target contains `archived`, `playground` and `api`
+- **WHEN** `skip_dirs = ["archived", "playground"]` and the target contains `archived`, `playground` and `api`
 - **THEN** only `api` is considered
 
+#### Scenario: Name with a space
+- **WHEN** `skip_dirs = ["old work"]` and the target contains `old work`
+- **THEN** `old work` is skipped
+
 #### Scenario: Space separated list rejected
-- **WHEN** `SKIP_DIRS="archived playground"`
-- **THEN** the command exits 2 with the invalid-entry message and no repository is touched
+- **WHEN** `skip_dirs = "archived playground"` (a string instead of an array) and a command is run
+- **THEN** the configuration error names `skip_dirs` and the exit status is 1
 
 #### Scenario: Help with invalid value
-- **WHEN** `SKIP_DIRS="a b"` and the user runs a command with `--help`
+- **WHEN** `skip_dirs = "a b"` and the user runs a command with `--help`
 - **THEN** the usage is printed and the exit status is 0
 
 #### Scenario: Empty SKIP_DIRS
-- **WHEN** `SKIP_DIRS` is empty or unset
+- **WHEN** `skip_dirs = []` or `skip_dirs` is unset
 - **THEN** no directory is skipped
 
 ### Requirement: Argument count validation
-Commands that take positional arguments SHALL exit with status 2 and a message stating the required and provided counts when the number of positional arguments is wrong, using the singular "argument" when exactly one is required. An unrecognised option SHALL also exit with status 2.
+Commands that take positional arguments SHALL exit with status 2 when a required positional argument is missing, an extra argument is given, or an option is unknown. The error SHALL be clap's message, naming the missing arguments or the unexpected value, followed by the usage, on stderr.
 
 #### Scenario: Missing branch argument
 - **WHEN** the user runs `jef checkout` with no branch
-- **THEN** "1 argument required. 0 provided" is printed, nothing else runs and the exit status is 2
+- **THEN** clap reports that the required argument was not provided, nothing else runs and the exit status is 2
+
+#### Scenario: Extra argument
+- **WHEN** the user runs `jef which extra`
+- **THEN** clap reports an unexpected argument and the exit status is 2
 
 #### Scenario: Singular wording for push
 - **WHEN** the user runs `jef push` with no branch
-- **THEN** "1 argument required. 0 provided" is printed (not "1 arguments")
+- **THEN** clap reports that the required argument was not provided and the exit status is 2
 
 ### Requirement: Branch names are treated as data
 Commands that take branch names SHALL treat them as literal values: names are never word-split or glob-expanded, local-branch existence is checked against exactly `refs/heads/<name>`, and a name starting with `-` SHALL be rejected (exit status 2) so it is never interpreted as a git option.
@@ -122,22 +97,26 @@ Commands that take branch names SHALL treat them as literal values: names are ne
 - **THEN** the command prints that it is not a valid branch name, exits with status 2 and git is never invoked with the name
 
 ### Requirement: Command help and usage
-Every jef command SHALL accept `-h`/`--help`, print its usage (synopsis, options, one-line description) to stdout and exit 0 without touching any repository, whether or not a target directory is configured. An unrecognised option SHALL print a message and the command's usage to stderr and exit with status 2.
+Every jef command SHALL accept `-h`/`--help`, print its usage to stdout and exit 0 without touching any repository, whether or not a target directory is configured. The global options `-d`, `-m`, `-j` and `--no-color` SHALL be accepted before or after the subcommand, except for `jef exec` (see repo-exec). An unrecognised option SHALL print clap's error and usage to stderr and exit 2.
 
 #### Scenario: Help requested
 - **WHEN** the user runs `jef checkout --help` with no target directory configured
 - **THEN** the usage is printed and the exit status is 0
 
+#### Scenario: Global option after the command
+- **WHEN** the user runs `jef pull main -m alpha`
+- **THEN** only `alpha` is pulled
+
 #### Scenario: Unknown option
 - **WHEN** the user runs `jef which --bogus`
-- **THEN** an "unknown option" message and the usage are printed and the exit status is 2
+- **THEN** an "unexpected argument" error and the usage are printed to stderr and the exit status is 2
 
 #### Scenario: Option not supported by the command
-- **WHEN** the user runs `jef checkout -c`, a command that has no proxy option
+- **WHEN** the user runs `jef checkout -c`
 - **THEN** it is treated as an unknown option with exit status 2
 
 ### Requirement: Colour output only on a terminal
-The system SHALL emit colour escape codes only when standard output is a terminal, `NO_COLOR` is unset or empty, and the terminal's colour capabilities can be queried. Otherwise it SHALL print plain text. The progress spinner SHALL draw and clear only on a terminal. Output of `jef find` and `jef which` piped or redirected to a file SHALL contain no escape sequences.
+The system SHALL emit colour only when standard output is a terminal, `NO_COLOR` is unset or empty and `--no-color` is not given; otherwise it SHALL print plain text. Progress lines SHALL be written to stderr only when stderr is a terminal. Output of `jef find` and `jef which` redirected to a file SHALL contain no escape sequences.
 
 #### Scenario: Piped output is plain
 - **WHEN** `jef which` or `jef find <branch>` output is piped to another program
@@ -148,15 +127,12 @@ The system SHALL emit colour escape codes only when standard output is a termina
 - **THEN** no colour codes are printed even on a terminal
 
 #### Scenario: Colour tool unavailable
-- **WHEN** `tput` is missing or fails
-- **THEN** the command runs normally with plain text
+- **WHEN** `TERM=dumb` is set, or standard output is not a terminal, and the command is run on a terminal
+- **THEN** plain text is printed and the command runs normally
 
-### Requirement: Command location independent of symlinks
-The system SHALL locate its installation root from the real location of the running command, following symlinks (absolute or relative, including chains), without relying on `realpath`, so that a command symlinked into `PATH` works on macOS and Linux.
-
-#### Scenario: Symlinked command
-- **WHEN** a jef command is invoked through a symlink to the installed script
-- **THEN** it finds its libraries and `.env` in the installation root
+#### Scenario: --no-color on a terminal
+- **WHEN** the user runs `jef status --no-color` on a terminal
+- **THEN** no colour codes are printed
 
 ### Requirement: End-of-run summary
 The checkout, delete, fetch, merge, pull and push commands SHALL print one line "Summary: X done, Y failed, Z skipped" after visiting all repositories; `find` and `which` SHALL NOT. Colour SHALL come only from the standard colour variables, so the line is plain when output is not a terminal.
@@ -181,7 +157,7 @@ The commands that print a summary SHALL exit with status 3 when at least one rep
 - **THEN** the exit status is 0
 
 ### Requirement: Repository filter
-Every command that operates on repositories (checkout, delete, fetch, find, merge, merged, migrate, pull, push, rebase, stash, status, sync, which) SHALL accept `-m`/`--repo REPOS`: directory names, comma or space separated, repeatable (the values accumulate). When given, the command SHALL operate only on the named repositories, in the usual order, as if the others did not exist: they are not visited, printed, counted, or considered by checks such as "does not exist in any repository".
+Every command that operates on repositories (checkout, delete, exec, fetch, find, merge, merged, migrate, pull, push, rebase, stash, status, sync, which) SHALL accept `-m`/`--repo REPOS`: directory names separated by commas or whitespace, repeatable (values accumulate). When given, the command SHALL operate only on the named repositories, in the usual order, as if the others did not exist: they are not visited, printed, counted, or considered by checks such as "does not exist in any repository".
 
 #### Scenario: Filtered run
 - **WHEN** `jef fetch -m alpha,gamma` is run in a target with `alpha`, `beta` and `gamma`
@@ -203,25 +179,25 @@ Commands that print a banner SHALL show "Repositories: all" without `-m` and the
 - **THEN** the banner shows "Repositories: alpha,beta"
 
 ### Requirement: Unknown repository names
-A name given to `-m` that is not a repository the command would visit SHALL print "unknown repository '<name>' (not a git repository in the target directory, or listed in SKIP_DIRS)" with the usage and exit 2 before any repository is touched, question asked or plan printed.
+A name given to `-m` that is not a repository the command would visit SHALL print "unknown repository '<name>' (not a git repository in the target directory, or listed in skip_dirs)" to stderr and exit 2 before any repository is touched, question asked or plan printed.
 
 #### Scenario: Unknown name
 - **WHEN** `jef push -m alpha,nosuch feat` is run
 - **THEN** the unknown-repository error is printed, nothing is pushed and the command exits 2
 
 #### Scenario: Skipped directory named
-- **WHEN** `skipme` is in `SKIP_DIRS` and `jef which -m skipme` is run
-- **THEN** the unknown-repository error is printed and the command exits 2
+- **WHEN** `skipme` is in `skip_dirs` and `jef which -m skipme` is run
+- **THEN** the unknown-repository error names the directory and the command exits 2
 
 ### Requirement: Migrate entries outside the filter
-`jef migrate -m REPOS` SHALL NOT warn about `MIGRATE_CMDS` entries for repositories that exist but were not named with `-m`; it still warns about entries naming no repository of the target directory.
+`jef migrate -m REPOS` SHALL NOT warn about `[migrate]` entries for repositories that exist but were not named with `-m`; it still warns about entries naming no repository of the target directory.
 
 #### Scenario: Entry for a repository left out
-- **WHEN** `MIGRATE_CMDS` has entries for `alpha` and `beta` and `jef migrate -m alpha` is run
+- **WHEN** the `[migrate]` table has entries for `alpha` and `beta` and `jef migrate -m alpha` is run
 - **THEN** only `alpha`'s command runs and no warning mentions `beta`
 
 ### Requirement: Proxy environment left as is
-No jef command SHALL change the proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, upper and lower case) or offer an option to; git runs with the environment it was started with. `-c` and `--clear-proxy` SHALL be unknown options (exit 2) for every command.
+No jef command SHALL change the proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, upper and lower case) or offer an option to; git runs with the environment it was started with. `-c` and `--clear-proxy` are not options of any command and SHALL be unknown options (exit 2).
 
 #### Scenario: Proxy kept
 - **WHEN** `HTTPS_PROXY` is set and `jef fetch` is run
@@ -229,4 +205,75 @@ No jef command SHALL change the proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `N
 
 #### Scenario: Removed flag
 - **WHEN** `jef fetch -c` or `jef fetch --clear-proxy` is run
-- **THEN** an unknown-option usage error is printed and the command exits 2
+- **THEN** an unexpected-argument error is printed and the command exits 2
+
+### Requirement: Configuration file location
+jef SHALL read its configuration from the first of: the path in `JEF_CONFIG` when set; `$XDG_CONFIG_HOME/jef/config.toml` when `XDG_CONFIG_HOME` is set and non-empty; `%APPDATA%\jef\config.toml` on Windows; `~/.config/jef/config.toml` on macOS and Linux. A missing file SHALL be treated as an empty configuration and SHALL NOT be an error.
+
+#### Scenario: Default location on Linux
+- **WHEN** neither `JEF_CONFIG` nor `XDG_CONFIG_HOME` is set on Linux
+- **THEN** the configuration is read from `~/.config/jef/config.toml`
+
+#### Scenario: XDG location
+- **WHEN** `XDG_CONFIG_HOME=/x` is set and `JEF_CONFIG` is not
+- **THEN** the configuration is read from `/x/jef/config.toml`
+
+#### Scenario: Missing file
+- **WHEN** the configuration file does not exist
+- **THEN** the command runs with no configured values and no error is printed
+
+### Requirement: Configuration keys
+The configuration file SHALL accept the keys `target_dir` (string; a leading `~` is expanded), `default_branch` (string), `protected_branches` and `skip_dirs` (arrays of strings), and the `[migrate]` table mapping repository directory names to shell commands. Any other key, at top level or inside a table, SHALL be an error that names the key and exits 1.
+
+#### Scenario: Unknown key
+- **WHEN** the file contains `targetdir = "x"`
+- **THEN** the error names `targetdir` and the exit status is 1
+
+#### Scenario: Values used
+- **WHEN** the file sets `default_branch = "trunk"`
+- **THEN** commands that need the default branch use `trunk`
+
+### Requirement: Config subcommands
+`jef config path` SHALL print the configuration file path. `jef config show` SHALL print the effective configuration as TOML. `jef config edit` SHALL open the file in `$VISUAL`, else `$EDITOR`, else `vi` (`notepad` on Windows), first creating it from the commented template when it is missing. No config subcommand SHALL need a target directory.
+
+#### Scenario: Path
+- **WHEN** the user runs `jef config path` with `JEF_CONFIG=/tmp/j.toml`
+- **THEN** the output is `/tmp/j.toml` and the exit status is 0
+
+#### Scenario: XDG path
+- **WHEN** the user runs `jef config path` with `XDG_CONFIG_HOME=/x` set and `JEF_CONFIG` not set
+- **THEN** the output is `/x/jef/config.toml` and the exit status is 0
+
+#### Scenario: Show
+- **WHEN** the user runs `jef config show` with no file
+- **THEN** the effective configuration is printed as TOML (an empty document) and the exit status is 0
+
+### Requirement: Config init and .env import
+`jef config init` SHALL write the commented template to the configuration path and SHALL refuse to overwrite an existing file unless `--force` is given (exit 1). If `~/.jef/.env` exists, init SHALL import it instead of writing the template: its `KEY=VALUE` lines are read as data and never executed, `TARGET_DIR`, `DEFAULT_BRANCH`, `SKIP_DIRS` and `PROTECTED_BRANCHES` map to their TOML keys (comma lists become arrays), and `MIGRATE_CMDS` becomes the `[migrate]` table.
+
+#### Scenario: Template
+- **WHEN** no configuration file exists and the user runs `jef config init`
+- **THEN** the template is written to the configuration path and the exit status is 0
+
+#### Scenario: Refuse to overwrite
+- **WHEN** the configuration file exists and the user runs `jef config init` without `--force`
+- **THEN** the file is unchanged and the exit status is 1
+
+#### Scenario: Import
+- **WHEN** `~/.jef/.env` contains `SKIP_DIRS=archived, playground` and `MIGRATE_CMDS=alpha:make migrate`
+- **THEN** the written file has `skip_dirs = ["archived", "playground"]` and an `[migrate]` entry `alpha = "make migrate"`
+
+### Requirement: Parallel jobs option
+The global `-j`/`--jobs N` option SHALL accept a positive integer, before or after the subcommand; any other value, or a missing value, SHALL be a usage error (exit 2). Commands that run per repository SHALL use up to N repositories at once and print their output in repository order. The default SHALL be the number of CPUs for `fetch`, `find`, `status`, `merged` and `sync`, and 1 for every other command.
+
+#### Scenario: Option after the subcommand
+- **WHEN** `jef pull main -j 2` is run
+- **THEN** its output is the same as that of `jef pull main -j 1`
+
+#### Scenario: Default job count
+- **WHEN** `jef status` is run without `-j`
+- **THEN** up to as many repositories as there are CPUs are processed at once
+
+#### Scenario: Invalid job count
+- **WHEN** `jef status -j 0` is run
+- **THEN** a usage error is printed and the exit status is 2

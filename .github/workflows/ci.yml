@@ -9,23 +9,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [macos-latest, ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install bats and shellcheck (Linux)
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format (once)
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bats shellcheck
+        run: cargo fmt --all -- --check
 
-      - name: Install bats and shellcheck (macOS)
-        if: runner.os == 'macOS'
-        run: brew install bats-core shellcheck
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
 
-      - name: Run checks
-        env:
-          # macOS ships bash 3.2 as /bin/bash; run the scripts under it there.
-          JEF_BASH: ${{ runner.os == 'macOS' && '/bin/bash' || 'bash' }}
-        run: ./scripts/check.sh
+      - name: Test
+        run: cargo test

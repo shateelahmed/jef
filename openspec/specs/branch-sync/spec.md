@@ -6,7 +6,7 @@ Bringing every local branch up to date with the default branch across all reposi
 ## Requirements
 
 ### Requirement: Sync every local branch with the default branch
-`jef sync` SHALL, in each repository, pull the local `DEFAULT_BRANCH`, then for every other local branch (alphabetically, protected ones included) pull it from `origin` when it exists there, merge the default branch into it (`-r`/`--rebase`: rebase it) and push it only when it differs from `origin/<branch>` (`--force-with-lease` when rebasing). A branch not on `origin` is synced locally only. No positional arguments; exit 1 when `DEFAULT_BRANCH` is not set.
+`jef sync` (no positional arguments) SHALL, per repository, pull `default_branch`, then for each other local branch (alphabetically, protected included) pull it from `origin` if there, merge the default branch in (`-r`: rebase) and push only when it differs from `origin/<branch>` (`--force-with-lease` if rebased). A branch not on `origin` is synced locally only. Without `default_branch` it SHALL print "default_branch is not set in <config path>" and exit 1.
 
 #### Scenario: Merge mode
 - **WHEN** `jef sync -y` is run and `alpha` has branch `feat` on `origin` and the default branch has new commits on `origin`
@@ -21,7 +21,7 @@ Bringing every local branch up to date with the default branch across all reposi
 - **THEN** the default branch is merged (or rebased) into it locally, nothing is pulled or pushed for it and the summary says "local only"
 
 #### Scenario: Protected branch
-- **WHEN** a local branch such as `dev` is listed in PROTECTED_BRANCHES
+- **WHEN** a local branch such as `dev` is listed in `protected_branches`
 - **THEN** it is synced like any other branch
 
 #### Scenario: Nothing to do
@@ -29,8 +29,8 @@ Bringing every local branch up to date with the default branch across all reposi
 - **THEN** nothing is pushed, the summary says "up to date" and the repository counts as skipped
 
 #### Scenario: Default branch not configured
-- **WHEN** `DEFAULT_BRANCH` is empty
-- **THEN** "DEFAULT_BRANCH is not set" is printed and the command exits 1
+- **WHEN** `default_branch` is not set in the configuration
+- **THEN** "default_branch is not set in <config path>" is printed and the command exits 1
 
 #### Scenario: Repository without the default branch
 - **WHEN** a repository has no local default branch
@@ -75,7 +75,7 @@ When a step fails in a repository (uncommitted changes, fetch, default branch no
 - **THEN** the plan is printed under "Would sync these branches (merge <default> into each, then push where on origin):", nothing is asked or changed and the command exits 0
 
 ### Requirement: Repository selection and parallel jobs
-`-m`/`--repo REPOS` (comma or space separated, repeatable) SHALL limit the run and the summary to the named repositories; an unknown name SHALL exit 2 before any change. `-j`/`--jobs N` SHALL cap the number of repositories processed at once; without it all selected repositories run at once.
+`-m`/`--repo REPOS` (comma or space separated, repeatable) SHALL limit the run and the summary to the named repositories; an unknown name SHALL exit 2 before any change. The global `-j`/`--jobs N` option SHALL cap the number of repositories processed at once; it defaults to the number of CPUs.
 
 #### Scenario: Only named repositories
 - **WHEN** `jef sync -y -m alpha` is run
@@ -84,6 +84,10 @@ When a step fails in a repository (uncommitted changes, fetch, default branch no
 #### Scenario: Unknown repository
 - **WHEN** `-m alpha,nosuch` is given
 - **THEN** `nosuch` is reported as unknown and the command exits 2
+
+#### Scenario: Default job count
+- **WHEN** `jef sync -y` is run without `-j`
+- **THEN** up to as many repositories as there are CPUs are processed at once
 
 #### Scenario: Jobs
 - **WHEN** `-j 1` is given
@@ -101,8 +105,8 @@ While syncing, `jef sync` SHALL NOT print git's output; the relevant lines (up t
 - **THEN** the failed branch line is followed by an indented `CONFLICT (...): Merge conflict in c.txt` line
 
 ### Requirement: Listed by the dispatcher
-The `jef` command list SHALL include `sync` with its description.
+The `jef` command list shown by `jef help`, `jef -h` and `jef --help` SHALL include `sync` with its description.
 
 #### Scenario: Command list
-- **WHEN** `jef help` is run
+- **WHEN** `jef --help` is run
 - **THEN** `sync` is listed with its description
