@@ -115,7 +115,9 @@ impl Fixture {
             .lines()
             .map(|line| {
                 if line.trim_start().starts_with("url = ") {
-                    format!("\turl = {}", path_str(&origin))
+                    // a config value: backslashes (Windows paths) and quotes must be escaped
+                    let url = path_str(&origin).replace('\\', "\\\\").replace('"', "\\\"");
+                    format!("\turl = \"{url}\"")
                 } else {
                     line.to_string()
                 }
