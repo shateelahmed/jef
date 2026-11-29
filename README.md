@@ -1,23 +1,106 @@
+<div align="center">
+
 # jef
 
-jef runs git commands across every first-level git repository in a directory. It is especially helpful when you work on a project made of multiple microservices, each in its own repository.
+**One command, every repository.**<br>
+<sub>Because `cd ../next-service && git checkout feature` gets old by the third repository.</sub>
 
-## Use case
-Say your project `amazing` has 10 microservices and you are working on two features, `awesome` and `cool`. `awesome` lives in 3 of the repositories and `cool` in 5, with 2 in common. You switch between them all day. jef finds, checks out, pulls, pushes, merges, rebases or deletes a branch in every repository that has it, with one command.
+Find, check out, pull, push, merge, rebase, sync and clean up branches across all the git repositories of a project at once.
 
-## Features
-- Find a branch locally and on the remote (`jef find`)
-- Check out, pull, push or merge a branch everywhere it exists (`jef checkout`, `jef pull`, `jef push`, `jef merge`)
-- Rebase a branch onto another everywhere both exist, optionally force-pushing it (`jef rebase`)
-- Stash, pop, clear and list stashes in every repository (`jef stash`)
-- Show each repository's branch, origin position, local changes, stashes and operation in progress (`jef status`)
-- Bring every local branch up to date with the default branch (`jef sync`)
-- Delete a branch locally and optionally on the remote (`jef delete`)
-- List, and optionally delete, the branches already merged into the default branch (`jef merged`)
-- Fetch and prune every repository (`jef fetch`)
-- Run each repository's own command, such as a database migration (`jef migrate`)
-- Run any command in every repository (`jef exec`)
-- Show the branch each repository has checked out (`jef which`)
+[![CI](https://github.com/shateelahmed/jef/actions/workflows/ci.yml/badge.svg)](https://github.com/shateelahmed/jef/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/shateelahmed/jef?sort=semver)](https://github.com/shateelahmed/jef/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/shateelahmed/jef)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
+![Written in Rust](https://img.shields.io/badge/written%20in-Rust-orange?logo=rust)
+
+[Install](#installation) · [Quick start](#quick-start) · [Commands](#commands) · [Configuration](#configuration) · [Changelog](CHANGELOG.md)
+
+</div>
+
+---
+
+jef runs git commands across every first-level git repository in a directory. It is made for projects split into many microservices, each in its own repository, and for the people who have to keep all of them on the same branch.
+
+## Why jef?
+
+Say your project `amazing` has 10 microservices and you are working on two features, `awesome` and `cool`. `awesome` lives in 3 of the repositories and `cool` in 5, with 2 in common. You switch between them all day, and at some point you push half a feature from the wrong branch. Everyone has been there.
+
+jef finds, checks out, pulls, pushes, merges, rebases or deletes a branch in every repository that has it, with one command. You keep thinking about the feature; jef keeps track of the ten folders.
+
+- ⚡ **Fast:** commands that only read or fetch run across repositories in parallel, and output is still printed in repository order. Speed without the scramble.
+- 🛡️ **Safe:** `--dry-run` shows what would happen, commands that delete or rewrite branches ask first, and `jef merged` never deletes protected branches. It is enthusiastic, not reckless.
+- 🎯 **Focused:** `-m api,web` limits any command to the repositories you name. The other eight can sit this one out.
+- 📦 **Simple:** a single binary for macOS, Linux and Windows. It needs nothing but git, which you already have, because you have ten repositories.
+
+## Quick start
+
+```sh
+jef config init                 # create ~/.config/jef/config.toml
+jef config edit                 # set target_dir to your project folder, e.g. ~/work/amazing
+```
+
+See every repository at a glance, before the stand-up asks:
+
+```console
+$ jef status
+Target directory: ~/work/amazing
+Repositories: all
+Fetch: false
+
+Repository  Branch   Origin         Changes    Stashes  State
+api         awesome  up to date     clean      -
+billing     main     up to date     clean      -
+web         awesome  up to date     1 changed  -
+worker      cool     not on origin  clean      1
+
+Total: 4 repositories, 1 with changes, 1 not up to date, 0 in progress
+```
+
+Find out where a branch lives, then switch to it everywhere it exists (and nowhere it does not):
+
+```console
+$ jef find awesome
+Target directory: ~/work/amazing
+Repositories: all
+Branch to find: awesome
+
++-----------+-------+--------+
+| Directory | Local | Remote |
++-----------+-------+--------+
+| api       |   ✔   |   ✔    |
+| billing   |   ✘   |   ✘    |
+| web       |   ✔   |   ✔    |
+| worker    |   ✘   |   ✘    |
++-----------+-------+--------+
+
+$ jef checkout awesome
+Working directory api
+Checked out
+
+Working directory web
+Checked out
+
+Summary: 2 done, 0 failed, 2 skipped
+```
+
+Clean up the branches that were merged months ago and are still hanging around:
+
+```console
+$ jef merged
+billing (2)
+  local (1)
+    - fix-login
+  remote (1)
+    - origin/fix-login
+
+worker (1)
+  local (1)
+    - cool (checked out, kept)
+
+Summary: 2 done, 0 failed, 2 skipped
+```
+
+Add `-D` to delete them, or `-D -n` to see what would be deleted first. jef asks before deleting anything, and keeps the branch you are standing on.
 
 ## Installation
 
@@ -44,7 +127,7 @@ Each release on the [releases page](https://github.com/shateelahmed/jef/releases
 
 ### With cargo
 ```sh
-cargo install --git https://github.com/shateelahmed/jef
+cargo install --git https://github.com/shateelahmed/jef --locked
 ```
 
 ### Building from source
@@ -129,6 +212,24 @@ Repositories are the first-level directories of the target directory that contai
 Commands that change something accept `-n, --dry-run` to show what would happen, and the ones that ask for confirmation accept `-y, --yes` to skip the question. Without a terminal, a command that needs an answer stops with exit 2 unless `--yes` is given.
 
 Most commands print a banner, a `Working directory <name>` header per repository, and a summary line such as `Summary: 1 done, 0 failed, 2 skipped`.
+
+| Command | What it does |
+|---|---|
+| [`checkout`](#checkout) | Check out a branch in every repository that has it, or create one with `-b` |
+| [`delete`](#delete) | Delete a branch locally, and on origin with `-r` |
+| [`exec`](#exec) | Run any command in every repository |
+| [`fetch`](#fetch) | Fetch and prune every repository |
+| [`find`](#find) | Show where a branch exists, locally and on origin |
+| [`merge`](#merge) | Merge one branch into another, or `--abort` a merge |
+| [`merged`](#merged) | List, and optionally delete, branches already merged into the default branch |
+| [`migrate`](#migrate) | Run each repository's own command, such as a database migration |
+| [`pull`](#pull) | Pull a branch wherever origin has it |
+| [`push`](#push) | Push a branch wherever it exists locally |
+| [`rebase`](#rebase) | Rebase one branch onto another, optionally force-pushing it |
+| [`stash`](#stash) | Stash, pop, clear or list stashes |
+| [`status`](#status) | Branch, origin position, changes, stashes and operation in progress, as one table |
+| [`sync`](#sync) | Bring every local branch up to date with the default branch |
+| [`which`](#which) | Show the branch each repository has checked out |
 
 ### checkout
 ```sh
@@ -347,3 +448,5 @@ See [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+<div align="center"><sub>Made for everyone who has typed <code>git status</code> in ten terminals and lived to tell the tale.</sub></div>
