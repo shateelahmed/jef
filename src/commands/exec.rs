@@ -74,11 +74,10 @@ fn run_command(repo: &Repo, command: &[String], out: &mut Out) -> i32 {
             }
         };
     }
-    match process.output() {
-        Ok(output) => {
-            out.print(String::from_utf8_lossy(&output.stdout));
-            out.print(String::from_utf8_lossy(&output.stderr));
-            exit_code(output.status)
+    match crate::out::capture(&mut process) {
+        Ok((status, text)) => {
+            out.print(text);
+            exit_code(status)
         }
         Err(e) => {
             out.line(format!("{}: {e}", command[0]));

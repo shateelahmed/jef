@@ -302,10 +302,9 @@ struct Quiet<'a>(&'a Git);
 
 impl Quiet<'_> {
     fn run(&self, args: &[&str]) -> (bool, String) {
-        match self.0.output(args) {
-            Ok(o) => (o.success, o.combined()),
-            Err(e) => (false, format!("{e:#}")),
-        }
+        self.0
+            .output_combined(args)
+            .unwrap_or_else(|e| (false, format!("{e:#}")))
     }
 
     fn rev(&self, rev: &str) -> String {

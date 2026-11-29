@@ -124,8 +124,7 @@ fn run_shell(repo: &Repo, command: &str, out: &mut Out) -> std::io::Result<Optio
     if out.is_streaming() {
         return Ok(cmd.status()?.code());
     }
-    let output = cmd.output()?;
-    out.print(String::from_utf8_lossy(&output.stdout));
-    out.print(String::from_utf8_lossy(&output.stderr));
-    Ok(output.status.code())
+    let (status, text) = crate::out::capture(&mut cmd)?;
+    out.print(text);
+    Ok(status.code())
 }

@@ -29,10 +29,9 @@ pub fn run(ctx: &Context, args: &BranchArg) -> Result<()> {
 fn pull_repo(repo: &Repo, branch: &str, out: &mut Out) -> Outcome {
     let git = Git::new(&repo.path);
     // Fetch once with the output held back, then look at the remote-tracking ref.
-    let (fetched, fetch_text) = match git.output(["fetch", "--all", "--prune"]) {
-        Ok(output) => (output.success, output.combined()),
-        Err(e) => (false, e.to_string()),
-    };
+    let (fetched, fetch_text) = git
+        .output_combined(["fetch", "--all", "--prune"])
+        .unwrap_or_else(|e| (false, e.to_string()));
     let fetch_text = fetch_text.trim_end_matches(['\n', '\r']);
     if !fetched {
         report::repo_header(out, &repo.name);

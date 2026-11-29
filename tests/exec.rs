@@ -360,3 +360,22 @@ fn an_invalid_job_count_is_a_usage_error() {
 fn stderr_contains(text: &'static str) -> predicates::str::ContainsPredicate {
     predicates::str::contains(text)
 }
+
+#[cfg(unix)]
+#[test]
+fn parallel_output_keeps_stdout_and_stderr_in_the_order_written() {
+    let f = Fixture::new();
+    let stdout = stdout_of(
+        &f.jef(&["exec", "-j", "2", "echo one; echo two >&2; echo three"])
+            .assert()
+            .success()
+            .get_output()
+            .clone(),
+    );
+    for name in ["alpha", "beta", "gamma"] {
+        assert!(
+            stdout.contains(&format!("Working directory {name}\none\ntwo\nthree\n")),
+            "{stdout}"
+        );
+    }
+}

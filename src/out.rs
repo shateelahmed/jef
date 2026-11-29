@@ -2,7 +2,8 @@
 //! a buffer that the parallel runner prints in repository order.
 
 use std::fmt::{self, Display, Write as _};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
+use std::process::{Command, ExitStatus, Stdio};
 
 /// A job's output sink. Use [`Out::line`] / [`Out::print`], or `write!` through [`fmt::Write`].
 #[derive(Debug)]
@@ -58,9 +59,43 @@ impl fmt::Write for Out {
     }
 }
 
+/// Run `cmd` with its stdout and stderr captured through one pipe, so the text keeps the order
+/// the command wrote it in (separate pipes would give all of stdout, then all of stderr).
+/// stdin is left as the caller set it. Returns the exit status and the output (lossy UTF-8).
+pub fn capture(cmd: &mut Command) -> io::Result<(ExitStatus, String)> {
+    let (mut reader, writer) = io::pipe()?;
+    cmd.stdout(writer.try_clone()?).stderr(writer);
+    let spawned = cmd.spawn();
+    // the Command still holds the write ends; drop them so the read below ends at EOF
+    cmd.stdout(Stdio::null()).stderr(Stdio::null());
+    let mut child = spawned?;
+    let mut bytes = Vec::new();
+    let read = reader.read_to_end(&mut bytes);
+    let status = child.wait()?;
+    read?;
+    Ok((status, String::from_utf8_lossy(&bytes).into_owned()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capture_keeps_stdout_and_stderr_in_order() {
+        let mut cmd = if cfg!(windows) {
+            let mut c = Command::new("cmd");
+            c.args(["/C", "echo a& echo b 1>&2& echo c"]);
+            c
+        } else {
+            let mut c = Command::new("sh");
+            c.args(["-c", "echo a; echo b >&2; echo c"]);
+            c
+        };
+        let (status, text) = capture(cmd.stdin(Stdio::null())).unwrap();
+        assert!(status.success());
+        let lines: Vec<&str> = text.lines().map(str::trim).collect();
+        assert_eq!(lines, ["a", "b", "c"]);
+    }
 
     #[test]
     fn buffered_collects() {

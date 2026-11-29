@@ -23,13 +23,6 @@ pub struct GitOutput {
     pub stderr: String,
 }
 
-impl GitOutput {
-    /// stdout followed by stderr, as one block for buffered job output.
-    pub fn combined(&self) -> String {
-        format!("{}{}", self.stdout, self.stderr)
-    }
-}
-
 /// git in one repository.
 #[derive(Debug, Clone)]
 pub struct Git {
@@ -89,6 +82,18 @@ impl Git {
         Some(out.stdout.trim_end_matches(['\n', '\r']).to_string())
     }
 
+    /// Run git with stdin closed; whether it exited 0, and its stdout and stderr as one text in
+    /// the order git wrote them.
+    pub fn output_combined<I, S>(&self, args: I) -> Result<(bool, String)>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let (status, text) = crate::out::capture(self.command(args).stdin(Stdio::null()))
+            .context("failed to run git")?;
+        Ok((status.success(), text))
+    }
+
     /// True when git exits 0. All output is discarded.
     pub fn ok<I, S>(&self, args: I) -> bool
     where
@@ -104,7 +109,8 @@ impl Git {
     }
 
     /// Run git with its output going to `out`: inherited stdio when `out` streams, else
-    /// captured (stdout, then stderr) into the buffer. Returns whether git exited 0.
+    /// captured into the buffer with stdout and stderr in the order git wrote them. Returns
+    /// whether git exited 0.
     pub fn run<I, S>(&self, args: I, out: &mut Out) -> Result<bool>
     where
         I: IntoIterator<Item = S>,
@@ -114,9 +120,10 @@ impl Git {
             let status = self.command(args).status().context("failed to run git")?;
             return Ok(status.success());
         }
-        let result = self.output(args)?;
-        out.print(result.combined());
-        Ok(result.success)
+        let (status, text) = crate::out::capture(self.command(args).stdin(Stdio::null()))
+            .context("failed to run git")?;
+        out.print(text);
+        Ok(status.success())
     }
 
     /// True when the full ref (e.g. `refs/heads/main`) exists.
@@ -207,16 +214,5 @@ mod tests {
         assert!(check_branch_name("feature/x").is_ok());
         assert_eq!(check_branch_name("-x").unwrap_err().exit_code(), 2);
         assert!(check_branch_name("").is_err());
-    }
-
-    #[test]
-    fn combined_output() {
-        let o = GitOutput {
-            success: true,
-            code: Some(0),
-            stdout: "a\n".into(),
-            stderr: "b\n".into(),
-        };
-        assert_eq!(o.combined(), "a\nb\n");
     }
 }

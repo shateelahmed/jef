@@ -453,9 +453,7 @@ fn delete_repo(repo: &Repo, scan: &mut Scan) -> Outcome {
             remote_refs.push(format!("refs/heads/{}", b.name));
         }
         push.extend(remote_refs.iter().cloned());
-        let push_result = git.output(&push).ok();
-        let push_ok = push_result.as_ref().is_some_and(|o| o.success);
-        let push_output = push_result.map(|o| o.combined()).unwrap_or_default();
+        let (push_ok, push_output) = git.output_combined(&push).unwrap_or_default();
         // a push can reject some branches and accept others: ask origin which are gone
         let mut ls = vec!["ls-remote".to_string(), "origin".to_string()];
         ls.extend(remote_refs);
