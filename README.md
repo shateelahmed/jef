@@ -339,3 +339,7 @@ Also supported: `powershell` and `elvish`.
 - Tests build temporary git repositories with bare origins, so they need git and never touch your own repositories or config.
 - Changes are specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec): proposals and delta specs live in `openspec/changes/`, and the current specs in `openspec/specs/`. Check them with `openspec validate --specs --strict`.
 - Releases: `dist plan` shows what a release would build. Pushing a `v*` tag runs `.github/workflows/release.yml` (cargo-dist), which publishes the archives, checksums and installers. The configuration is in `dist-workspace.toml`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

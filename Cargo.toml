@@ -4,6 +4,7 @@ version = "2.0.0"
 edition = "2021"
 description = "Run git operations across every first-level git repository of a directory"
 repository = "https://github.com/shateelahmed/jef"
+license = "MIT"
 publish = false
 
 [dependencies]
