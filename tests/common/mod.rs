@@ -17,6 +17,9 @@ use std::process::Command as StdCommand;
 use assert_cmd::Command;
 use tempfile::TempDir;
 
+/// Bump when `make_repo` builds repositories differently, so stale templates are not reused.
+const TEMPLATE_VERSION: u32 = 1;
+
 /// The standard repositories (`skipme` is created too, and skipped by the config).
 pub const REPOS: [&str; 3] = ["alpha", "beta", "gamma"];
 
@@ -97,19 +100,66 @@ impl Fixture {
     }
 
     /// Create origins/<name>.git and clone it to ws/<name> with one commit on main, pushed.
+    /// The pair is built once (see `template`) and copied, which is far cheaper than running
+    /// git again, above all on Windows.
     pub fn make_repo(&self, name: &str) {
+        let template = self.template(name);
         let origin = self.origin(name);
+        let repo = self.repo(name);
+        copy_dir(&template.join("origin.git"), &origin);
+        copy_dir(&template.join("clone"), &repo);
+        // the copied clone still points at the template's origin
+        let config = repo.join(".git").join("config");
+        let text = fs::read_to_string(&config).unwrap();
+        let text: String = text
+            .lines()
+            .map(|line| {
+                if line.trim_start().starts_with("url = ") {
+                    format!("\turl = {}", path_str(&origin))
+                } else {
+                    line.to_string()
+                }
+            })
+            .map(|line| line + "\n")
+            .collect();
+        fs::write(&config, text).unwrap();
+    }
+
+    /// The template for repository `name`: `origin.git` (bare) and `clone` (one commit on main,
+    /// pushed). Built on first use and shared by every test process through Cargo's test temp
+    /// directory; it is built in a scratch directory and renamed into place, so parallel tests
+    /// never see a half-built template.
+    fn template(&self, name: &str) -> PathBuf {
+        let base =
+            Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("fixture-v{TEMPLATE_VERSION}"));
+        let ready = base.join(name);
+        if ready.join("clone").join(".git").exists() {
+            return ready;
+        }
+        fs::create_dir_all(&base).unwrap();
+        let scratch = tempfile::tempdir_in(&base).unwrap();
+        let origin = scratch.path().join("origin.git");
+        let clone = scratch.path().join("clone");
         self.git(
-            &self.origins,
+            scratch.path(),
             &["init", "--bare", "-q", "-b", "main", path_str(&origin)],
         );
-        self.git(&self.ws, &["clone", "-q", path_str(&origin), name]);
-        let repo = self.repo(name);
-        fs::write(repo.join("README.md"), format!("{name}\n")).unwrap();
-        self.git(&repo, &["checkout", "-q", "-B", "main"]);
-        self.git(&repo, &["add", "README.md"]);
-        self.git(&repo, &["commit", "-q", "-m", "initial"]);
-        self.git(&repo, &["push", "-q", "-u", "origin", "main"]);
+        self.git(scratch.path(), &["clone", "-q", path_str(&origin), "clone"]);
+        fs::write(clone.join("README.md"), format!("{name}\n")).unwrap();
+        self.git(&clone, &["checkout", "-q", "-B", "main"]);
+        self.git(&clone, &["add", "README.md"]);
+        self.git(&clone, &["commit", "-q", "-m", "initial"]);
+        self.git(&clone, &["push", "-q", "-u", "origin", "main"]);
+        // another test may have finished the same template first; then use that one
+        let built = scratch.keep();
+        if fs::rename(&built, &ready).is_err() {
+            let _ = fs::remove_dir_all(&built);
+            assert!(
+                ready.join("clone").join(".git").exists(),
+                "template {name} missing"
+            );
+        }
+        ready
     }
 
     /// A git command for tests, in `dir`, with the isolated environment.
@@ -276,6 +326,20 @@ const REMOVED_ENV: [&str; 8] = [
 /// A path as a TOML basic string (backslashes escaped for Windows).
 pub fn toml_string(path: &Path) -> String {
     format!("\"{}\"", path.to_string_lossy().replace('\\', "\\\\"))
+}
+
+/// Copy directory `from` to `to` (which must not exist), recursively.
+fn copy_dir(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_dir(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), &target).unwrap();
+        }
+    }
 }
 
 fn path_str(path: &Path) -> &str {
