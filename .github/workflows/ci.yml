@@ -12,7 +12,13 @@ jobs:
         os: [macos-latest, ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      # Real-time scanning of every git.exe the tests start makes the Windows job several
+      # times slower; the runner is a throwaway VM, so switch it off there.
+      - name: Turn off Defender real-time scanning
+        if: runner.os == 'Windows'
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
+
+      - uses: actions/checkout@v7
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -21,6 +27,11 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@v2
+        with:
+          tool: nextest
+
       - name: Format (once)
         if: runner.os == 'Linux'
         run: cargo fmt --all -- --check
@@ -28,5 +39,9 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
 
+      # nextest runs the tests of every test binary in parallel, not one binary after another.
       - name: Test
-        run: cargo test
+        run: cargo nextest run --no-fail-fast
+
+      - name: Doc tests
+        run: cargo test --doc
