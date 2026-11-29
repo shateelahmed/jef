@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to jef are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## 1.0.0 - 2026-11-29
+
+First release. jef is now a single binary for macOS, Linux and Windows, rewritten in Rust from the earlier bash scripts. The bash version stays available on the `bash` branch.
+
+### Install
+
+- macOS and Linux: `curl --proto '=https' --tlsv1.2 -LsSf https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.sh | sh`
+- Windows: `powershell -ExecutionPolicy Bypass -c "irm https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.ps1 | iex"`
+- From source: `cargo install --git https://github.com/shateelahmed/jef --locked`
+
+### Commands
+
+- Branches: `checkout`, `delete`, `find`, `merge` (with `--abort`), `merged`, `pull`, `push`, `rebase`, `sync` and `which`.
+- Repositories: `fetch`, `status`, `stash` (`push`, `pop`, `clear`, `list`), `exec` and `migrate`.
+- Setup: `config` (`path`, `show`, `edit`, `init`) and `completions` for bash, zsh, fish, PowerShell and elvish.
+
+### Highlights
+
+- `-d`, `-m` and `-j` work with every command. `-m` takes several repositories (`-m a,b`, `-m "a b"` or `-m a -m b`).
+- Commands that only read or fetch run across repositories in parallel by default. Output is always printed in repository order.
+- Settings live in one TOML file: `~/.config/jef/config.toml` (`%APPDATA%\jef\config.toml` on Windows), or the path in `JEF_CONFIG`.
+- Commands that change something offer `--dry-run`, and the ones that ask first accept `--yes`.
+- Exit codes: 0 success, 1 configuration error or declined, 2 usage error or no terminal to ask on, 3 a repository failed.
+
+### Moving from the bash version
+
+- Run `jef config init` once. It turns `~/.jef/.env` into the new config file, including `MIGRATE_CMDS`, which becomes the `[migrate]` table.
+- Then delete `~/.jef` and the line in your shell rc file that added `~/.jef/commands` to `PATH`.
+- The stash flags are now subcommands: `jef stash pop`, `jef stash clear` and `jef stash list`.
+- Errors go to stderr with an `error:` prefix, and an unknown command exits 2.
