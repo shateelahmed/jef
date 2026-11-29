@@ -28,7 +28,7 @@ The `jef` binary, parsed by clap, SHALL list every command with a one-line descr
 A pushed tag matching `v*` SHALL trigger a GitHub Release built by the release workflow. The release SHALL contain one archive for each of the targets `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` and `x86_64-pc-windows-msvc`, each holding the `jef` binary and with its own sha256 checksum; a shell installer for macOS and Linux; and a PowerShell installer for Windows.
 
 #### Scenario: Tagged release
-- **WHEN** a tag `v2.0.0` is pushed
+- **WHEN** a tag `v1.0.0` is pushed
 - **THEN** a GitHub Release is published with the five archives, their sha256 checksums and both installers
 
 #### Scenario: Untagged push
@@ -44,7 +44,7 @@ A pushed tag matching `v*` SHALL trigger a GitHub Release built by the release w
 
 #### Scenario: Version
 - **WHEN** the user runs `jef --version`
-- **THEN** the output is `jef 2.0.0` and the exit status is 0
+- **THEN** the output is `jef 1.0.0` and the exit status is 0
 
 ### Requirement: Shell completions
 `jef completions <shell>` SHALL print a completion script for bash, zsh, fish, powershell or elvish to stdout and exit 0 without touching any repository. Any other shell name SHALL be a usage error with exit status 2.

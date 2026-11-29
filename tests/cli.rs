@@ -60,7 +60,7 @@ fn version() {
     f.jef(&["--version"])
         .assert()
         .success()
-        .stdout("jef 2.0.0\n");
+        .stdout(format!("jef {}\n", env!("CARGO_PKG_VERSION")));
     f.jef(&["-V"]).assert().success();
 }
 
