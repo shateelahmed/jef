@@ -20,6 +20,22 @@ use tempfile::TempDir;
 /// Bump when `make_repo` builds repositories differently, so stale templates are not reused.
 const TEMPLATE_VERSION: u32 = 1;
 
+/// The file a finished template holds; it is written last.
+const TEMPLATE_DONE: &str = "complete";
+
+/// Where templates are kept: the system temp directory, not `target/`, which CI caches and
+/// restores only in part. The directory name includes the version and this checkout's target
+/// path, so different checkouts and fixture versions never share templates.
+fn template_base() -> PathBuf {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    env!("CARGO_TARGET_TMPDIR").hash(&mut hasher);
+    std::env::temp_dir().join(format!(
+        "jef-fixture-v{TEMPLATE_VERSION}-{:016x}",
+        hasher.finish()
+    ))
+}
+
 /// The standard repositories (`skipme` is created too, and skipped by the config).
 pub const REPOS: [&str; 3] = ["alpha", "beta", "gamma"];
 
@@ -132,11 +148,15 @@ impl Fixture {
     /// directory; it is built in a scratch directory and renamed into place, so parallel tests
     /// never see a half-built template.
     fn template(&self, name: &str) -> PathBuf {
-        let base =
-            Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("fixture-v{TEMPLATE_VERSION}"));
-        let ready = base.join(name);
-        if ready.join("clone").join(".git").exists() {
+        let ready = template_base().join(name);
+        if ready.join(TEMPLATE_DONE).exists() {
             return ready;
+        }
+        let base = template_base();
+        // a template is only renamed into place once complete, so one without the marker is
+        // left over from something else; clear it so the rename below can succeed
+        if ready.exists() {
+            let _ = fs::remove_dir_all(&ready);
         }
         fs::create_dir_all(&base).unwrap();
         let scratch = tempfile::tempdir_in(&base).unwrap();
@@ -152,12 +172,14 @@ impl Fixture {
         self.git(&clone, &["add", "README.md"]);
         self.git(&clone, &["commit", "-q", "-m", "initial"]);
         self.git(&clone, &["push", "-q", "-u", "origin", "main"]);
+        // written last: a template without it is incomplete and never used
+        fs::write(scratch.path().join(TEMPLATE_DONE), "").unwrap();
         // another test may have finished the same template first; then use that one
         let built = scratch.keep();
         if fs::rename(&built, &ready).is_err() {
             let _ = fs::remove_dir_all(&built);
             assert!(
-                ready.join("clone").join(".git").exists(),
+                ready.join(TEMPLATE_DONE).exists(),
                 "template {name} missing"
             );
         }
