@@ -483,6 +483,16 @@ jef completions fish > ~/.config/fish/completions/jef.fish
 ```
 Also supported: `powershell` and `elvish`.
 
+## Using jef with AI agents
+
+The repository ships an [Agent Skill](https://agentskills.io) in [`skills/jef/SKILL.md`](skills/jef/SKILL.md). It teaches a coding agent the commands, the exit codes, and to look before it touches anything: read-only commands first, `--dry-run` before changes, and `--yes` only after you approve the plan. Any agent that supports Agent Skills can use it, for example Claude Code, OpenAI Codex, Gemini CLI, GitHub Copilot and Cursor.
+
+Install it with the [skills](https://github.com/vercel-labs/skills) CLI:
+```sh
+npx skills add shateelahmed/jef
+```
+Or copy the `skills/jef` folder into your agent's skills folder, for example `~/.claude/skills/` for Claude Code.
+
 ## Development
 
 - Objective checks: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. While iterating, run one test file with `cargo test --test <name>`, for example `cargo test --test merge`.

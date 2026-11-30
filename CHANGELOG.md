@@ -2,6 +2,12 @@
 
 All notable changes to jef are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- An Agent Skill (`skills/jef/SKILL.md`) that teaches AI coding agents to use jef safely: read-only commands first, `--dry-run` before changes, and `--yes` only after the user approves.
+
 ## 1.0.0 - 2026-11-30
 
 First release. jef is now a single binary for macOS, Linux and Windows, rewritten in Rust from the earlier bash scripts. The bash version stays available on the `bash` branch.
