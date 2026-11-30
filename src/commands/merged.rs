@@ -152,7 +152,6 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
     };
     let mut scans = ctx
         .parallel()
-        .with_progress(true)
         .run(&workspace.repos, |repo, _out| scan_repo(repo, &settings));
     let repos = &workspace.repos;
 

@@ -2,14 +2,39 @@
 //!
 //! With more than one worker each job writes into a buffered [`Out`]; buffers are printed in
 //! repository order as soon as every earlier repository has finished. With one worker the jobs
-//! run inline on a streaming [`Out`], so output appears as it happens. A progress line
-//! ("N/M repositories") is drawn on stderr only when asked for and stderr is a terminal.
+//! run inline on a streaming [`Out`], so output appears as it happens. Either way the progress
+//! line ([`crate::ui::progress`]) shows on stderr while the jobs run, when stderr is a terminal.
 
-use std::io::{self, IsTerminal, Write};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 
 use crate::out::Out;
+use crate::repos::Repo;
+use crate::ui::progress;
+
+/// The name the progress line shows for an item.
+pub trait Label {
+    /// The repository name (or whatever identifies the item).
+    fn label(&self) -> &str;
+}
+
+impl Label for Repo {
+    fn label(&self) -> &str {
+        &self.name
+    }
+}
+
+impl<T: Label + ?Sized> Label for &T {
+    fn label(&self) -> &str {
+        (**self).label()
+    }
+}
+
+impl<A: Label, B> Label for (A, B) {
+    fn label(&self) -> &str {
+        self.0.label()
+    }
+}
 
 /// What happened in one repository, for the summary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,22 +51,12 @@ pub enum Outcome {
 #[derive(Debug, Clone, Copy)]
 pub struct Parallel {
     jobs: usize,
-    progress: bool,
 }
 
 impl Parallel {
     /// A runner with `jobs` workers (at least 1).
     pub fn new(jobs: usize) -> Self {
-        Parallel {
-            jobs: jobs.max(1),
-            progress: false,
-        }
-    }
-
-    /// Draw a progress line on stderr while buffered jobs run (only when stderr is a terminal).
-    pub fn with_progress(mut self, on: bool) -> Self {
-        self.progress = on;
-        self
+        Parallel { jobs: jobs.max(1) }
     }
 
     /// The number of workers.
@@ -50,21 +65,37 @@ impl Parallel {
     }
 
     /// Run `job` for every item and return the results in item order. Output written to the
-    /// job's [`Out`] reaches stdout in item order (streamed when there is one worker).
+    /// job's [`Out`] reaches stdout in item order (streamed when there is one worker). The
+    /// progress line counts the items and names the ones being worked on.
     pub fn run<T, R, F>(&self, items: &[T], job: F) -> Vec<R>
     where
-        T: Sync,
+        T: Label + Sync,
         R: Send,
         F: Fn(&T, &mut Out) -> R + Sync,
     {
+        let _progress = progress::start(items.len());
+        let tracked = |item: &T, out: &mut Out| {
+            progress::started(item.label());
+            let result = job(item, out);
+            progress::finished(item.label());
+            result
+        };
         if self.jobs == 1 || items.len() <= 1 {
             return items
                 .iter()
-                .map(|item| job(item, &mut Out::streaming()))
+                .map(|item| tracked(item, &mut Out::streaming()))
                 .collect();
         }
-        let progress = Progress::new(self.progress && io::stderr().is_terminal(), items.len());
-        self.run_buffered(items, &job, |text| progress.print(text), || progress.tick())
+        self.run_buffered(
+            items,
+            &tracked,
+            |text| {
+                if !text.is_empty() {
+                    progress::write_stdout(text.as_bytes());
+                }
+            },
+            || {},
+        )
     }
 
     /// The worker pool: `emit` gets each item's output in order, `tick` each completion.
@@ -114,68 +145,6 @@ impl Parallel {
             .into_iter()
             .map(|r| r.expect("every job reports a result"))
             .collect()
-    }
-}
-
-/// The optional "N/M repositories" line on stderr.
-struct Progress {
-    enabled: bool,
-    total: usize,
-    finished: std::cell::Cell<usize>,
-}
-
-impl Progress {
-    fn new(enabled: bool, total: usize) -> Self {
-        let p = Progress {
-            enabled,
-            total,
-            finished: std::cell::Cell::new(0),
-        };
-        p.draw();
-        p
-    }
-
-    fn draw(&self) {
-        if self.enabled {
-            let _ = write!(
-                io::stderr(),
-                "\r\x1b[2K{}/{} repositories",
-                self.finished.get(),
-                self.total
-            );
-            let _ = io::stderr().flush();
-        }
-    }
-
-    fn clear(&self) {
-        if self.enabled {
-            let _ = write!(io::stderr(), "\r\x1b[2K");
-            let _ = io::stderr().flush();
-        }
-    }
-
-    fn tick(&self) {
-        self.finished.set(self.finished.get() + 1);
-        self.draw();
-    }
-
-    /// Print a block on stdout without mixing it into the progress line.
-    fn print(&self, text: &str) {
-        if text.is_empty() {
-            return;
-        }
-        self.clear();
-        let mut stdout = io::stdout().lock();
-        let _ = stdout
-            .write_all(text.as_bytes())
-            .and_then(|()| stdout.flush());
-        self.draw();
-    }
-}
-
-impl Drop for Progress {
-    fn drop(&mut self) {
-        self.clear();
     }
 }
 
@@ -254,6 +223,12 @@ mod tests {
             || {},
         );
         assert_eq!(*emitted.lock().unwrap(), ["0", "1"]);
+    }
+
+    impl Label for i32 {
+        fn label(&self) -> &str {
+            "item"
+        }
     }
 
     #[test]

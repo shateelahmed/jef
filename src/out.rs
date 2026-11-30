@@ -2,7 +2,7 @@
 //! a buffer that the parallel runner prints in repository order.
 
 use std::fmt::{self, Display, Write as _};
-use std::io::{self, Read, Write};
+use std::io::{self, Read};
 use std::process::{Command, ExitStatus, Stdio};
 
 /// A job's output sink. Use [`Out::line`] / [`Out::print`], or `write!` through [`fmt::Write`].
@@ -49,11 +49,9 @@ impl fmt::Write for Out {
     fn write_str(&mut self, s: &str) -> fmt::Result {
         match &mut self.buffer {
             Some(buffer) => buffer.push_str(s),
-            None => {
-                let mut stdout = io::stdout().lock();
-                // A closed stdout (e.g. piped into head) is not worth failing a git run for.
-                let _ = stdout.write_all(s.as_bytes()).and_then(|()| stdout.flush());
-            }
+            // past the progress line, if one is shown; a closed stdout (e.g. piped into head)
+            // is not worth failing a git run for
+            None => crate::ui::progress::write_stdout(s.as_bytes()),
         }
         Ok(())
     }

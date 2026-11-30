@@ -131,3 +131,19 @@ fn completions_for_every_shell() {
     }
     f.jef(&["completions", "tcsh"]).assert().code(2);
 }
+
+#[test]
+fn no_progress_is_a_global_option_and_nothing_reaches_a_non_terminal_stderr() {
+    let f = Fixture::new();
+    for args in [
+        &["--no-progress", "which"][..],
+        &["which", "--no-progress"],
+        &["which"],
+    ] {
+        let output = f.jef(args).assert().success().get_output().clone();
+        assert!(
+            String::from_utf8_lossy(&output.stderr).is_empty(),
+            "{args:?}"
+        );
+    }
+}

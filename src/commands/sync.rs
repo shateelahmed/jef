@@ -148,13 +148,10 @@ pub fn run(ctx: &Context, args: &SyncArgs) -> Result<()> {
     }
 
     let items: Vec<(&Repo, &Plan)> = repos.iter().zip(&plans).collect();
-    let results = ctx
-        .parallel()
-        .with_progress(true)
-        .run(&items, |(repo, plan), _out| match plan {
-            Plan::NoDefault => (Outcome::Skipped, Notes::default()),
-            Plan::Ready(branches) => sync_repo(repo, default, branches, args.rebase),
-        });
+    let results = ctx.parallel().run(&items, |(repo, plan), _out| match plan {
+        Plan::NoDefault => (Outcome::Skipped, Notes::default()),
+        Plan::Ready(branches) => sync_repo(repo, default, branches, args.rebase),
+    });
 
     let (mut synced, mut uptodate, mut failed, mut skipped) = (0, 0, 0, 0);
     for (_, notes) in &results {

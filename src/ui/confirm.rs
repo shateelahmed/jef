@@ -12,15 +12,17 @@ use crate::error::{Error, Result};
 pub fn confirm(question: &str, verb: &str, past: &str, assume_yes: bool) -> Result<()> {
     let stdin = io::stdin();
     let is_tty = stdin.is_terminal();
-    confirm_with(
-        question,
-        verb,
-        past,
-        assume_yes,
-        is_tty,
-        &mut stdin.lock(),
-        &mut io::stdout(),
-    )
+    crate::ui::progress::suspend(|| {
+        confirm_with(
+            question,
+            verb,
+            past,
+            assume_yes,
+            is_tty,
+            &mut stdin.lock(),
+            &mut io::stdout(),
+        )
+    })
 }
 
 /// [`confirm`] with explicit input, output and terminal check (for tests).

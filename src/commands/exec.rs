@@ -66,7 +66,7 @@ fn run_command(repo: &Repo, command: &[String], out: &mut Out) -> i32 {
         .env("JEF_REPO", &repo.name)
         .stdin(Stdio::null());
     if out.is_streaming() {
-        return match process.status() {
+        return match crate::ui::progress::suspend(|| process.status()) {
             Ok(status) => exit_code(status),
             Err(e) => {
                 out.line(format!("{}: {e}", command[0]));

@@ -9,6 +9,9 @@ fn main() -> ExitCode {
     // clap prints help/version (exit 0) and usage errors (exit 2) itself.
     let cli = Cli::parse_args();
     jef::ui::color::init(cli.global.no_color);
+    if cli.global.no_progress {
+        jef::ui::progress::disable();
+    }
     match jef::commands::dispatch(&cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

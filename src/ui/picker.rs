@@ -174,6 +174,10 @@ impl PickerState {
 /// Show the picker on the terminal and return the ticked rows' indexes (empty when cancelled
 /// or nothing was ticked). The caller checks that stdin and stdout are terminals first.
 pub fn pick(title: &str, choices: Vec<Choice>) -> Result<Vec<usize>> {
+    crate::ui::progress::suspend(|| pick_on_terminal(title, choices))
+}
+
+fn pick_on_terminal(title: &str, choices: Vec<Choice>) -> Result<Vec<usize>> {
     let mut state = PickerState::new(choices);
     let mut stdout = io::stdout();
     let _guard = RawMode::enter()?;

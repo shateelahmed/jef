@@ -37,6 +37,10 @@ pub struct GlobalArgs {
     /// Never colour the output
     #[arg(long = "no-color", global = true)]
     pub no_color: bool,
+
+    /// Never show the progress line on stderr
+    #[arg(long = "no-progress", global = true)]
+    pub no_progress: bool,
 }
 
 impl Cli {

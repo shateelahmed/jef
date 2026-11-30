@@ -223,6 +223,7 @@ These work before or after the command, for every command:
   An unknown name is a usage error (exit 2) that is reported before anything runs.
 - `-j, --jobs N`: process up to N repositories at once. The default is the number of CPUs for `fetch`, `find`, `status`, `merged` and `sync`, and 1 for every other command. Output is always printed in repository order.
 - `--no-color`: never colour the output.
+- `--no-progress`: never show the progress line. On a terminal, jef shows a spinner, a bar and the repositories being worked on (`⠹ [██████░░░░░░░░░░░░░░] 3/10 api, web`) on stderr while it works, and clears it before printing anything. It is never shown when stderr is not a terminal.
 - `-h, --help` and `-V, --version`.
 
 Repositories are the first-level directories of the target directory that contain a `.git` entry, sorted by name, minus `skip_dirs`.

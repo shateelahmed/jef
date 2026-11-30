@@ -117,7 +117,8 @@ impl Git {
         S: AsRef<OsStr>,
     {
         if out.is_streaming() {
-            let status = self.command(args).status().context("failed to run git")?;
+            let status = crate::ui::progress::suspend(|| self.command(args).status())
+                .context("failed to run git")?;
             return Ok(status.success());
         }
         let (status, text) = crate::out::capture(self.command(args).stdin(Stdio::null()))

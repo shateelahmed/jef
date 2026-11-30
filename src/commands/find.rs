@@ -20,15 +20,12 @@ pub fn run(ctx: &Context, args: &BranchArg) -> Result<()> {
     report::banner("Repositories", ctx.selection_label());
     report::banner("Branch to find", branch);
 
-    let found = ctx
-        .parallel()
-        .with_progress(true)
-        .run(&workspace.repos, |repo, _out| {
-            let git = Git::new(&repo.path);
-            let local = git.local_branch_exists(branch);
-            let remote = git.ok(["ls-remote", "--exit-code", "--heads", "origin", branch]);
-            (local, remote)
-        });
+    let found = ctx.parallel().run(&workspace.repos, |repo, _out| {
+        let git = Git::new(&repo.path);
+        let local = git.local_branch_exists(branch);
+        let remote = git.ok(["ls-remote", "--exit-code", "--heads", "origin", branch]);
+        (local, remote)
+    });
     let rows: Vec<(&str, (bool, bool))> = workspace
         .repos
         .iter()
