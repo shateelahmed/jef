@@ -17,6 +17,10 @@ permissions:
 jobs:
   apt:
     runs-on: ubuntu-latest
+    # shared with the site workflow, so the two never push gh-pages at the same time
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
     env:
       PLAN: ${{ inputs.plan }}
     steps:

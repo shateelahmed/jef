@@ -13,7 +13,7 @@ zip=${2:?zip}
 url=${3:?url}
 out=${4:?out dir}
 id=ShateelAhmed.jef
-manifest_version=1.10.0
+manifest_version=1.28.0
 
 if command -v sha256sum >/dev/null; then
     sha=$(sha256sum "$zip" | cut -d' ' -f1)

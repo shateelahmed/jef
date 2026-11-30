@@ -1,0 +1,43 @@
+# Publish the website (docs/site) to the root of the gh-pages branch, which GitHub Pages serves at
+# https://shateelahmed.github.io/jef/. The apt repository in apt/ is left as it is.
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/site/**"
+      - "docs/demo/demo.gif"
+      - "docs/social/preview.png"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# shared with the apt publish job, so the two never push gh-pages at the same time
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Update gh-pages
+        run: |
+          git fetch origin gh-pages
+          git worktree add pages origin/gh-pages
+          cp docs/site/index.html pages/index.html
+          cp docs/demo/demo.gif pages/demo.gif
+          cp docs/social/preview.png pages/preview.png
+          touch pages/.nojekyll
+          cd pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "site unchanged"; exit 0; fi
+          git commit -m "site: update from $GITHUB_SHA"
+          git push origin HEAD:gh-pages
