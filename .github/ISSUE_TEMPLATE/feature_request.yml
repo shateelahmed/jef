@@ -1,0 +1,35 @@
+name: Feature request
+description: An idea for a new command, option or improvement.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the idea! For open-ended ideas, a [Discussion](https://github.com/shateelahmed/jef/discussions/categories/ideas) is often a better start.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: Describe the situation, not the solution yet. What do you do today, and what's annoying about it?
+      placeholder: Every Monday I have to ...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like jef to do?
+      description: The command or option you have in mind, and what it would print.
+      placeholder: |
+        jef ... --since 1w
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered
+      description: Other ways to get there, with jef or other tools.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to work on it?
+      options:
+        - label: I'd like to open a pull request for this.

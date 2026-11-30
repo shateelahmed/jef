@@ -341,16 +341,51 @@ jobs:
       "id-token": "write"
       "packages": "write"
 
+  custom-publish-scoop:
+    needs:
+      - plan
+      - host
+    if: ${{ !fromJson(needs.plan.outputs.val).announcement_is_prerelease || fromJson(needs.plan.outputs.val).publish_prereleases }}
+    # patched: dist 0.34 writes "$/" here instead of "./"
+    uses: ./.github/workflows/publish-scoop.yml
+    with:
+      plan: ${{ needs.plan.outputs.val }}
+    secrets: inherit
+    # publish jobs get escalated permissions; patched: contents write, to push the apt repository
+    permissions:
+      "contents": "write"
+      "id-token": "write"
+      "packages": "write"
+
+  custom-publish-aur:
+    needs:
+      - plan
+      - host
+    if: ${{ !fromJson(needs.plan.outputs.val).announcement_is_prerelease || fromJson(needs.plan.outputs.val).publish_prereleases }}
+    # patched: dist 0.34 writes "$/" here instead of "./"
+    uses: ./.github/workflows/publish-aur.yml
+    with:
+      plan: ${{ needs.plan.outputs.val }}
+    secrets: inherit
+    # publish jobs get escalated permissions; patched: contents write, to push the apt repository
+    permissions:
+      "contents": "write"
+      "id-token": "write"
+      "packages": "write"
+
   announce:
+    # patched: also waits for the Scoop and AUR publish jobs
     needs:
       - plan
       - host
       - publish-homebrew-formula
       - custom-publish-apt
+      - custom-publish-scoop
+      - custom-publish-aur
     # use "always() && ..." to allow us to wait for all publish jobs while
     # still allowing individual publish jobs to skip themselves (for prereleases).
     # "host" however must run to completion, no skipping allowed!
-    if: ${{ always() && needs.host.result == 'success' && (needs.publish-homebrew-formula.result == 'skipped' || needs.publish-homebrew-formula.result == 'success') && (needs.custom-publish-apt.result == 'skipped' || needs.custom-publish-apt.result == 'success') }}
+    if: ${{ always() && needs.host.result == 'success' && (needs.publish-homebrew-formula.result == 'skipped' || needs.publish-homebrew-formula.result == 'success') && (needs.custom-publish-apt.result == 'skipped' || needs.custom-publish-apt.result == 'success') && (needs.custom-publish-scoop.result == 'skipped' || needs.custom-publish-scoop.result == 'success') && (needs.custom-publish-aur.result == 'skipped' || needs.custom-publish-aur.result == 'success') }}
     runs-on: "ubuntu-22.04"
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

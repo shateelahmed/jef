@@ -1,0 +1,62 @@
+name: Bug report
+description: Something jef does is wrong, or it crashes.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report this! The more exact the steps, the faster it gets fixed.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, and what happened instead?
+      placeholder: |
+        I ran `jef sync -r` in a directory with 5 repositories. I expected ..., but ...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of repositories and commands that shows the problem.
+      placeholder: |
+        1. Two repositories, both on main
+        2. `jef checkout -b feature main`
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The full output of the command. Run it with `--no-color`, and remove anything private.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: jef version
+      description: The output of `jef --version`.
+      placeholder: jef 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Linux
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: install
+    attributes:
+      label: How did you install jef?
+      placeholder: Homebrew, apt, winget, Scoop, AUR, install script, cargo, ...
+  - type: input
+    id: git
+    attributes:
+      label: git version
+      description: The output of `git --version`.

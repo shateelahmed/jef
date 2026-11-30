@@ -10,7 +10,11 @@
 #  2. creates the public repository shateelahmed/homebrew-tap, adds a deploy key that can
 #     write only to it, and stores that key as the HOMEBREW_TAP_DEPLOY_KEY secret;
 #  3. creates the gh-pages branch (a placeholder page) and turns on GitHub Pages for it; the
-#     release workflow adds the apt repository there.
+#     release workflow adds the apt repository there;
+#  4. creates the public repository shateelahmed/scoop-bucket with a deploy key, stored as the
+#     SCOOP_BUCKET_DEPLOY_KEY secret;
+#  5. creates the SSH key the release workflow pushes to the AUR with, stored as the
+#     AUR_SSH_PRIVATE_KEY secret, and prints its public half for your AUR account.
 # Nothing is published: no release, tag or package. Each step is skipped when already done
 # (the signing key secret is simply set again).
 set -euo pipefail
@@ -76,4 +80,54 @@ if ! gh api "repos/$repo/pages" >/dev/null 2>&1; then
 fi
 echo "site: $(gh api "repos/$repo/pages" --jq .html_url)"
 
-echo "== done. Commit packaging/apt/jef.gpg (the public key)."
+echo "== Scoop bucket"
+bucket=shateelahmed/scoop-bucket
+if ! gh repo view "$bucket" >/dev/null 2>&1; then
+    work=$(mktemp -d)
+    mkdir -p "$work/bucket"
+    touch "$work/bucket/.gitkeep"
+    cat > "$work/README.md" <<'EOF'
+# shateelahmed/scoop-bucket
+
+[Scoop](https://scoop.sh) manifests for [jef](https://github.com/shateelahmed/jef).
+
+```powershell
+scoop bucket add shateelahmed https://github.com/shateelahmed/scoop-bucket
+scoop install jef
+```
+
+The manifest is updated by jef's release workflow.
+EOF
+    gh repo create "$bucket" --public --description "Scoop manifests for jef"
+    git -C "$work" init -q -b main
+    git -C "$work" add -A
+    git -C "$work" commit -q -m "chore: start the bucket"
+    git -C "$work" push -q "https://github.com/$bucket.git" main
+    rm -rf "$work"
+fi
+if ! gh secret list -R "$repo" | grep -q '^SCOOP_BUCKET_DEPLOY_KEY'; then
+    keydir=$(mktemp -d)
+    ssh-keygen -q -t ed25519 -N '' -C "jef release workflow" -f "$keydir/key"
+    gh repo deploy-key add "$keydir/key.pub" -R "$bucket" --allow-write --title "jef release workflow"
+    gh secret set SCOOP_BUCKET_DEPLOY_KEY -R "$repo" < "$keydir/key"
+    rm -rf "$keydir"
+fi
+
+echo "== AUR"
+if ! gh secret list -R "$repo" | grep -q '^AUR_SSH_PRIVATE_KEY'; then
+    keydir=$(mktemp -d)
+    ssh-keygen -q -t ed25519 -N '' -C "jef release workflow (AUR)" -f "$keydir/key"
+    gh secret set AUR_SSH_PRIVATE_KEY -R "$repo" < "$keydir/key"
+    echo
+    echo "Add this public key to your AUR account (https://aur.archlinux.org -> My Account ->"
+    echo "SSH Public Key), then save. It is shown only now; if you lose it, delete the"
+    echo "AUR_SSH_PRIVATE_KEY secret and run this script again."
+    echo
+    cat "$keydir/key.pub"
+    echo
+    rm -rf "$keydir"
+else
+    echo "AUR_SSH_PRIVATE_KEY is already set."
+fi
+
+echo "== done. Commit packaging/apt/jef.gpg (the public key) if it changed."

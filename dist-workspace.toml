@@ -20,8 +20,9 @@ checksum = "sha256"
 # Homebrew formula, pushed to the tap repository on every release (needs HOMEBREW_TAP_TOKEN)
 tap = "shateelahmed/homebrew-tap"
 formula = "jef"
-# Publish jobs: the Homebrew tap, and the apt repository (.github/workflows/publish-apt.yml)
-publish-jobs = ["homebrew", "./publish-apt"]
+# Publish jobs: the Homebrew tap, and the apt repository, Scoop bucket and AUR package
+# (.github/workflows/publish-{apt,scoop,aur}.yml)
+publish-jobs = ["homebrew", "./publish-apt", "./publish-scoop", "./publish-aur"]
 # Later, for a Windows MSI installer:
 # installers = ["shell", "powershell", "msi"]
 # Also publish release candidates (they go to the apt "unstable" suite and the Homebrew tap)

@@ -1,0 +1,63 @@
+# Called by release.yml (cargo-dist publish job): update the AUR package jef-bin (PKGBUILD and
+# .SRCINFO) for the release. Stable releases only. Does nothing (with a warning) until the
+# AUR_SSH_PRIVATE_KEY secret exists and its public key is on the AUR account
+# (see packaging/setup.sh).
+name: Publish AUR package
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+
+jobs:
+  aur:
+    runs-on: ubuntu-latest
+    if: ${{ !fromJson(inputs.plan).announcement_is_prerelease }}
+    env:
+      PLAN: ${{ inputs.plan }}
+      HAS_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY != '' }}
+    steps:
+      - name: No AUR key yet
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::AUR_SSH_PRIVATE_KEY is not set; the AUR package was not updated. Run packaging/setup.sh."
+
+      - uses: actions/checkout@v7
+        if: env.HAS_KEY == 'true'
+
+      - name: Fetch the release archives
+        if: env.HAS_KEY == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: artifacts-*
+          path: dist/
+          merge-multiple: true
+
+      - name: Write PKGBUILD and .SRCINFO
+        if: env.HAS_KEY == 'true'
+        run: |
+          version=$(jq -r '.releases[] | select(.app_name == "jef") | .app_version' <<<"$PLAN")
+          tag=$(jq -r .announcement_tag <<<"$PLAN")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          packaging/aur/render.sh "$version" dist "https://github.com/shateelahmed/jef/releases/download/$tag" aur-out
+
+      - name: Push to the AUR
+        if: env.HAS_KEY == 'true'
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          ssh-keyscan -t ed25519 aur.archlinux.org >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes"
+          git clone ssh://aur@aur.archlinux.org/jef-bin.git aur
+          cp aur-out/PKGBUILD aur-out/.SRCINFO aur/
+          cd aur
+          git config user.name "Shateel Ahmed"
+          git config user.email "shateelahmed@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then echo "nothing to update"; exit 0; fi
+          git commit -m "Update to $VERSION"
+          git push origin HEAD:master

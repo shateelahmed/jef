@@ -1,4 +1,4 @@
-# Checks the package-manager packaging without publishing anything:
+# Checks the package-manager packaging without publishing anything (apt, winget, Scoop, AUR):
 # - apt: build the .deb packages from a release-style archive, put them in a signed apt
 #   repository (throwaway key), install jef from it with apt and run it.
 # - winget: render the manifests for a locally built zip, validate them, install jef from them
@@ -106,3 +106,74 @@ jobs:
           $server | Stop-Process
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
           jef --version
+
+  scoop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build a release-style zip
+        shell: pwsh
+        run: |
+          cargo build --release --locked
+          New-Item -ItemType Directory dist | Out-Null
+          Compress-Archive -Path target/release/jef.exe, README.md, LICENSE, CHANGELOG.md -DestinationPath dist/jef-x86_64-pc-windows-msvc.zip
+
+      - name: Render the manifest
+        shell: bash
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          packaging/scoop/render.sh "$version" dist/jef-x86_64-pc-windows-msvc.zip "http://localhost:8124/jef-x86_64-pc-windows-msvc.zip" manifest/jef.json
+          cat manifest/jef.json
+
+      - name: Install jef with Scoop from the manifest
+        shell: pwsh
+        run: |
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          $env:Path = "$env:USERPROFILE\scoop\shims;$env:Path"
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8124', '--directory', 'dist' -PassThru
+          Start-Sleep -Seconds 2
+          scoop install .\manifest\jef.json
+          $server | Stop-Process
+          jef --version
+
+  aur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release-style archives
+        run: |
+          cargo build --release --locked
+          mkdir -p dist/jef-x86_64-unknown-linux-gnu
+          cp target/release/jef README.md LICENSE CHANGELOG.md dist/jef-x86_64-unknown-linux-gnu/
+          tar -cJf dist/jef-x86_64-unknown-linux-gnu.tar.xz -C dist jef-x86_64-unknown-linux-gnu
+          # render.sh wants both archives for their checksums; only x86_64 is built here
+          cp dist/jef-x86_64-unknown-linux-gnu.tar.xz dist/jef-aarch64-unknown-linux-gnu.tar.xz
+
+      - name: Render PKGBUILD and .SRCINFO
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          packaging/aur/render.sh "$version" dist file:///dist aur-out
+
+      - name: Build and install the package on Arch Linux
+        run: |
+          docker run --rm -v "$PWD/aur-out:/pkg:ro" -v "$PWD/dist:/dist:ro" archlinux:latest bash -c '
+            set -euo pipefail
+            grep -q "^DisableSandbox" /etc/pacman.conf || sed -i "/^\[options\]/a DisableSandbox" /etc/pacman.conf
+            pacman -Syu --noconfirm --needed base-devel git >/dev/null
+            useradd -m builder
+            cp -r /pkg /home/builder/pkg && chown -R builder /home/builder/pkg
+            cd /home/builder/pkg
+            su builder -c "makepkg --printsrcinfo > /tmp/srcinfo"
+            diff <(grep -v "^$" /tmp/srcinfo) <(grep -v "^$" .SRCINFO)
+            su builder -c "makepkg --noconfirm"
+            pacman -U --noconfirm ./*.pkg.tar.zst
+            jef --version
+            test -f /usr/share/zsh/site-functions/_jef
+            test -f /usr/share/licenses/jef-bin/LICENSE
+          '

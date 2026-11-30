@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or help
+    url: https://github.com/shateelahmed/jef/discussions/categories/q-a
+    about: Ask how to do something with jef.
+  - name: Idea to talk through
+    url: https://github.com/shateelahmed/jef/discussions/categories/ideas
+    about: Not sure it's a feature request yet? Start a discussion.

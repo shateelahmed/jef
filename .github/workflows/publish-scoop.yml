@@ -1,0 +1,57 @@
+# Called by release.yml (cargo-dist publish job): write bucket/jef.json for the release into the
+# Scoop bucket shateelahmed/scoop-bucket. Stable releases only. Does nothing (with a warning)
+# until the SCOOP_BUCKET_DEPLOY_KEY secret exists (see packaging/setup.sh).
+name: Publish Scoop bucket
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+
+jobs:
+  scoop:
+    runs-on: ubuntu-latest
+    if: ${{ !fromJson(inputs.plan).announcement_is_prerelease }}
+    env:
+      PLAN: ${{ inputs.plan }}
+      HAS_KEY: ${{ secrets.SCOOP_BUCKET_DEPLOY_KEY != '' }}
+    steps:
+      - name: No deploy key yet
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::SCOOP_BUCKET_DEPLOY_KEY is not set; the Scoop bucket was not updated. Run packaging/setup.sh."
+
+      - uses: actions/checkout@v7
+        if: env.HAS_KEY == 'true'
+
+      - name: Fetch the release archives
+        if: env.HAS_KEY == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: artifacts-*
+          path: dist/
+          merge-multiple: true
+
+      - uses: actions/checkout@v7
+        if: env.HAS_KEY == 'true'
+        with:
+          repository: shateelahmed/scoop-bucket
+          path: bucket
+          ssh-key: ${{ secrets.SCOOP_BUCKET_DEPLOY_KEY }}
+          persist-credentials: true
+
+      - name: Update the manifest
+        if: env.HAS_KEY == 'true'
+        run: |
+          version=$(jq -r '.releases[] | select(.app_name == "jef") | .app_version' <<<"$PLAN")
+          tag=$(jq -r .announcement_tag <<<"$PLAN")
+          packaging/scoop/render.sh "$version" dist/jef-x86_64-pc-windows-msvc.zip \
+            "https://github.com/shateelahmed/jef/releases/download/$tag/jef-x86_64-pc-windows-msvc.zip" \
+            bucket/bucket/jef.json
+          cd bucket
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bucket/jef.json
+          git commit -m "jef: update to $version"
+          git push
