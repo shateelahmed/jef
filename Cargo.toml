@@ -1,12 +1,16 @@
 [package]
 name = "jef"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 edition = "2021"
 description = "Run git operations across every first-level git repository of a directory"
 repository = "https://github.com/shateelahmed/jef"
 homepage = "https://github.com/shateelahmed/jef#readme"
 license = "MIT"
-publish = false
+readme = "README.md"
+keywords = ["git", "cli", "multi-repo", "microservices", "repositories"]
+categories = ["command-line-utilities", "development-tools"]
+# What goes into the crates.io package: the code and the documents it needs, nothing else
+include = ["/src", "/Cargo.toml", "/Cargo.lock", "/README.md", "/CHANGELOG.md", "/LICENSE", "/config.example.toml"]
 
 [dependencies]
 anstyle = "1.0.14"

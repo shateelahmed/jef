@@ -2,7 +2,7 @@
 
 All notable changes to jef are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.0.0 - 2026-11-29
+## 1.0.0 - 2026-11-30
 
 First release. jef is now a single binary for macOS, Linux and Windows, rewritten in Rust from the earlier bash scripts. The bash version stays available on the `bash` branch.
 
@@ -10,10 +10,12 @@ First release. jef is now a single binary for macOS, Linux and Windows, rewritte
 
 - Homebrew: `brew install shateelahmed/tap/jef`
 - apt: add `https://shateelahmed.github.io/jef/apt` (see the README), then `sudo apt install jef`
-- winget: `winget install ShateelAhmed.jef`
+- Scoop: `scoop bucket add shateelahmed https://github.com/shateelahmed/scoop-bucket`, then `scoop install jef`
+- AUR: `yay -S jef-bin` (or any AUR helper)
+- winget: `winget install ShateelAhmed.jef` (once Microsoft has reviewed the package, usually a few days after the release)
 - macOS and Linux script: `curl --proto '=https' --tlsv1.2 -LsSf https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.sh | sh`
 - Windows script: `powershell -ExecutionPolicy Bypass -c "irm https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.ps1 | iex"`
-- From source: `cargo install --git https://github.com/shateelahmed/jef --locked`
+- crates.io: `cargo install jef --locked`
 
 ### Commands
 
@@ -24,7 +26,8 @@ First release. jef is now a single binary for macOS, Linux and Windows, rewritte
 ### Highlights
 
 - `-d`, `-m` and `-j` work with every command. `-m` takes several repositories (`-m a,b`, `-m "a b"` or `-m a -m b`).
-- Commands that only read or fetch run across repositories in parallel by default. Output is always printed in repository order.
+- Commands that only read or fetch run across repositories in parallel by default. Output is always printed in repository order, with stdout and stderr kept in the order they were written.
+- A progress line on stderr (spinner, bar and the repositories being worked on) while commands run; `--no-progress` turns it off.
 - Settings live in one TOML file: `~/.config/jef/config.toml` (`%APPDATA%\jef\config.toml` on Windows), or the path in `JEF_CONFIG`.
 - Commands that change something offer `--dry-run`, and the ones that ask first accept `--yes`.
 - Exit codes: 0 success, 1 configuration error or declined, 2 usage error or no terminal to ask on, 3 a repository failed.
