@@ -80,14 +80,13 @@ jobs:
           packaging/winget/render.sh "$version" dist/jef-x86_64-pc-windows-msvc.zip "http://localhost:8123/jef-x86_64-pc-windows-msvc.zip" manifests
           cat manifests/*.yaml
 
-      - name: Make sure winget is available
+      # the runner's winget can be older than the manifest schema render.sh writes; use the latest
+      - name: Install the latest winget
         shell: pwsh
         run: |
-          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-            Install-PackageProvider -Name NuGet -Force | Out-Null
-            Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery | Out-Null
-            Repair-WinGetPackageManager -AllUsers -Latest
-          }
+          Install-PackageProvider -Name NuGet -Force | Out-Null
+          Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery | Out-Null
+          Repair-WinGetPackageManager -AllUsers -Latest
           winget --version
 
       - name: Validate the manifests
