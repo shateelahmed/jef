@@ -1,0 +1,6 @@
+Archive: unstable
+Component: main
+Origin: jef
+Label: jef
+Architecture: amd64
+Description: jef, git across every repository of a directory

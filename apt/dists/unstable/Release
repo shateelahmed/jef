@@ -1,0 +1,29 @@
+Origin: jef
+Label: jef
+Suite: unstable
+Codename: unstable
+Date: Mon, 30 Nov 2026 13:29:52 UTC
+Architectures: amd64 arm64
+Components: main
+Description: jef, git across every repository of a directory
+MD5Sum:
+ 5a9e68ee3d36e770788934a2bb6fb7e0 754 main/binary-amd64/Packages
+ 26dc11a6d1f78647dd7037adacaaba8c 495 main/binary-amd64/Packages.gz
+ 0da1b02fe41d33e68c65a1d0d0d8d272 138 main/binary-amd64/Release
+ d9cadc47f0551b60a52d007eb4eb9fde 753 main/binary-arm64/Packages
+ 55e3070f0dc58f48ce1993a775eb6e7d 495 main/binary-arm64/Packages.gz
+ 70969906c6f0dce75db5cf9b87a4389a 138 main/binary-arm64/Release
+SHA1:
+ 9de8911b0bc390029413f9f53778ad287a713ee8 754 main/binary-amd64/Packages
+ e79e264b779203f378b56896c6b5ea4160000a4c 495 main/binary-amd64/Packages.gz
+ 0be5ef31b0eb01b644b8c788f78471c9f1674f8e 138 main/binary-amd64/Release
+ 9fffd3a9a8458cb201a5db2d3569c278d5615225 753 main/binary-arm64/Packages
+ 0a1cad1aab6f145226b003cee08aed4871a3ad14 495 main/binary-arm64/Packages.gz
+ 4248fe161f3246da1d5d8300bb3264b6b908fcb0 138 main/binary-arm64/Release
+SHA256:
+ b422591cb0b5af7112624c1b564674becca9e3eaa39b160b9e0932a137bd4ab9 754 main/binary-amd64/Packages
+ 9719e630b4c5f715803c11163446ec64c17600d38bf7835160f319682f7884fb 495 main/binary-amd64/Packages.gz
+ 284f572d2a3a009ea72a1335d80017e44cc2068153de6a022099a6d22b949270 138 main/binary-amd64/Release
+ 09a525263ebed7571b7ce09f0b06dbd417a49cb01d839f44054f12f254439af1 753 main/binary-arm64/Packages
+ 985bbb4b52415af365e180fc8c7f641c0bebdb8bdd4b5408d9fd33327a57e0a5 495 main/binary-arm64/Packages.gz
+ a916094f6792cb9bc61ff9c64d73d1267291a177edc1a26d6dada0299158bffc 138 main/binary-arm64/Release
