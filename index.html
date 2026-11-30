@@ -1,1 +1,252 @@
-<!doctype html><meta charset="utf-8"><title>jef</title><p>Packages for <a href="https://github.com/shateelahmed/jef">jef</a>. The apt repository is in <a href="apt/">apt/</a>.</p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jef · one command, every repository</title>
+<meta name="description" content="jef is a multi-repo git CLI: find, check out, pull, push, merge, rebase, sync and clean up branches across all the git repositories of a project at once.">
+<meta property="og:title" content="jef · one command, every repository">
+<meta property="og:description" content="A multi-repo git CLI for macOS, Linux and Windows.">
+<meta property="og:image" content="https://shateelahmed.github.io/jef/preview.png">
+<meta property="og:url" content="https://shateelahmed.github.io/jef/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231e1e2e'/><text x='50' y='68' font-family='monospace' font-size='52' font-weight='700' text-anchor='middle' fill='%23cdd6f4'>j<tspan fill='%23a6e3a1'>.</tspan></text></svg>">
+<style>
+  :root {
+    --base: #1e1e2e; --mantle: #181825; --crust: #11111b; --surface0: #313244; --surface1: #45475a;
+    --text: #cdd6f4; --subtext: #a6adc8; --overlay: #7f849c; --rosewater: #f5e0dc;
+    --green: #a6e3a1; --yellow: #f9e2af; --blue: #89b4fa; --mauve: #cba6f7; --red: #f38ba8;
+    --mono: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(ellipse at 15% 0%, #313244 0%, var(--base) 45%, var(--mantle) 100%) fixed;
+    color: var(--text); font: 17px/1.6 -apple-system, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: .9em; background: var(--surface0); padding: .1em .4em; border-radius: 6px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .logo { font-family: var(--mono); font-weight: 700; font-size: 26px; color: var(--text); letter-spacing: -1px; }
+  .logo span { color: var(--green); }
+  nav .links { display: flex; gap: 22px; font-size: 15px; }
+  nav .links a { color: var(--subtext); }
+  nav .links a:hover { color: var(--text); text-decoration: none; }
+
+  .hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: center; padding: 56px 0 72px; }
+  .name { font-family: var(--mono); font-size: clamp(84px, 12vw, 148px); font-weight: 700; letter-spacing: -6px; line-height: 1; }
+  .name span { color: var(--green); }
+  .tagline { margin-top: 22px; font-size: clamp(30px, 4vw, 42px); font-weight: 700; line-height: 1.15; color: var(--rosewater); }
+  .lead { margin-top: 18px; font-size: 19px; color: var(--subtext); max-width: 30em; }
+  .cta { margin-top: 30px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 12px 22px; border-radius: 12px; font-weight: 600; font-size: 16px; }
+  .btn.primary { background: var(--green); color: var(--crust); }
+  .btn.ghost { background: var(--surface0); color: var(--text); }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .chips { margin-top: 26px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 14px; padding: 5px 12px; border-radius: 999px; background: var(--surface0); color: #bac2de; }
+
+  .term { background: var(--crust); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.45), 0 0 0 1px var(--surface0); }
+  .term .bar { height: 38px; background: var(--mantle); display: flex; align-items: center; gap: 8px; padding-left: 16px; }
+  .term .bar i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .term img { display: block; width: 100%; height: auto; }
+
+  section { padding: 64px 0; }
+  h2 { font-size: 34px; letter-spacing: -.5px; margin-bottom: 10px; }
+  .sub { color: var(--subtext); margin-bottom: 34px; max-width: 46em; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: rgba(49, 50, 68, .45); border: 1px solid var(--surface0); border-radius: 16px; padding: 24px; }
+  .card .icon { font-size: 26px; }
+  .card h3 { margin: 10px 0 6px; font-size: 19px; }
+  .card p { color: var(--subtext); font-size: 15.5px; }
+
+  .cmds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 24px; }
+  .cmd { display: flex; gap: 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--surface0); }
+  .cmd code { background: none; padding: 0; color: var(--green); font-size: 15px; min-width: 6.5em; }
+  .cmd span { color: var(--subtext); font-size: 15px; }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: -1px; }
+  .tab { font: inherit; font-size: 15px; cursor: pointer; padding: 10px 18px; border-radius: 12px 12px 0 0; border: 1px solid transparent; background: none; color: var(--subtext); }
+  .tab[aria-selected="true"] { background: var(--crust); color: var(--text); border-color: var(--surface0); border-bottom-color: var(--crust); }
+  .panel { display: none; background: var(--crust); border: 1px solid var(--surface0); border-radius: 0 14px 14px 14px; padding: 22px 24px; }
+  .panel.on { display: block; }
+  .panel p { color: var(--subtext); font-size: 15px; margin-bottom: 12px; }
+  .panel p:last-child { margin: 12px 0 0; }
+  pre { position: relative; font-family: var(--mono); font-size: 14.5px; line-height: 1.7; color: var(--text); white-space: pre-wrap; word-break: break-all; }
+  pre .p { color: var(--overlay); user-select: none; }
+  .copy { position: absolute; top: -6px; right: -8px; font: 13px/1 inherit; font-family: -apple-system, sans-serif; cursor: pointer; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--surface1); background: var(--surface0); color: var(--subtext); }
+  .copy:hover { color: var(--text); }
+
+  footer { border-top: 1px solid var(--surface0); margin-top: 40px; padding: 30px 0 50px; color: var(--overlay); font-size: 14.5px; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  footer a { color: var(--subtext); }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding-top: 24px; }
+    .grid, .cmds { grid-template-columns: 1fr 1fr; }
+    nav .links a.hide-s { display: none; }
+  }
+  @media (max-width: 600px) { .grid, .cmds { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="logo">jef<span>.</span></div>
+    <div class="links">
+      <a href="#install">Install</a>
+      <a href="#commands" class="hide-s">Commands</a>
+      <a href="https://github.com/shateelahmed/jef#readme" class="hide-s">Docs</a>
+      <a href="https://github.com/shateelahmed/jef">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <div class="name">jef<span>.</span></div>
+      <div class="tagline">One command,<br>every repository.</div>
+      <p class="lead">A multi-repo git CLI. Find, check out, pull, push, merge, rebase, sync and clean up branches across all your microservices at once.</p>
+      <div class="cta">
+        <a class="btn primary" href="#install">Install jef</a>
+        <a class="btn ghost" href="https://github.com/shateelahmed/jef">★ Star on GitHub</a>
+      </div>
+      <div class="chips"><span class="chip">macOS</span><span class="chip">Linux</span><span class="chip">Windows</span><span class="chip">Rust</span><span class="chip">MIT</span></div>
+    </div>
+    <div class="term">
+      <img src="demo.gif" alt="jef status, find, checkout and merged running across four repositories" width="1000" height="620">
+    </div>
+  </header>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Why jef?</h2>
+    <p class="sub">Your project has ten microservices and two features in flight. One lives in three repositories, the other in five. jef keeps track of the folders so you can keep thinking about the feature.</p>
+    <div class="grid">
+      <div class="card"><div class="icon">⚡</div><h3>Fast</h3><p>Commands that only read or fetch run across repositories in parallel, and output still comes out in repository order.</p></div>
+      <div class="card"><div class="icon">🛡️</div><h3>Safe</h3><p><code>--dry-run</code> shows what would happen, and commands that delete or rewrite branches ask first. <code>jef merged</code> never deletes protected branches.</p></div>
+      <div class="card"><div class="icon">🎯</div><h3>Focused</h3><p><code>-m api,web</code> limits any command to the repositories you name. The others can sit this one out.</p></div>
+      <div class="card"><div class="icon">📂</div><h3>Nothing to register</h3><p>Point it at a folder: every git repository inside is picked up. No list of repositories to keep up to date.</p></div>
+      <div class="card"><div class="icon">🌿</div><h3>Built for branches</h3><p>Finding, switching, syncing and cleaning up branches are built-in commands, not scripts you write.</p></div>
+      <div class="card"><div class="icon">📦</div><h3>One binary</h3><p>macOS, Linux and Windows. It needs nothing but git, which you already have.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="commands">
+  <div class="wrap">
+    <h2>Commands</h2>
+    <p class="sub">Every command works across all repositories, or just the ones you name with <code>-m</code>.</p>
+    <div class="cmds">
+      <div class="cmd"><code>status</code><span>branch, origin, changes and stashes in one table</span></div>
+      <div class="cmd"><code>find</code><span>where a branch exists, locally and on origin</span></div>
+      <div class="cmd"><code>checkout</code><span>switch every repository that has the branch</span></div>
+      <div class="cmd"><code>pull</code><span>pull a branch wherever origin has it</span></div>
+      <div class="cmd"><code>push</code><span>push a branch wherever it exists</span></div>
+      <div class="cmd"><code>sync</code><span>bring every branch up to date with the default branch</span></div>
+      <div class="cmd"><code>merge</code><span>merge one branch into another, or abort</span></div>
+      <div class="cmd"><code>rebase</code><span>rebase one branch onto another</span></div>
+      <div class="cmd"><code>merged</code><span>list and delete branches already merged</span></div>
+      <div class="cmd"><code>delete</code><span>delete a branch locally and on origin</span></div>
+      <div class="cmd"><code>stash</code><span>stash, pop, clear or list stashes</span></div>
+      <div class="cmd"><code>exec</code><span>run any command in every repository</span></div>
+      <div class="cmd"><code>fetch</code><span>fetch and prune every repository</span></div>
+      <div class="cmd"><code>migrate</code><span>run each repository's own command</span></div>
+      <div class="cmd"><code>which</code><span>the branch each repository is on</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="sub">Pick whichever your machine already speaks. Package managers keep jef up to date too.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="brew">Homebrew</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="apt">apt</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="scoop">Scoop</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="winget">winget</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="cargo">cargo</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="script">Script</button>
+    </div>
+    <div class="panel on" id="brew">
+      <p>macOS and Linux.</p>
+      <pre><span class="p">$ </span>brew install shateelahmed/tap/jef</pre>
+    </div>
+    <div class="panel" id="apt">
+      <p>Debian, Ubuntu and friends. Adds the signed jef repository once; after that <code>apt upgrade</code> keeps jef current. Completions for bash, zsh and fish are included.</p>
+      <pre><span class="p">$ </span>curl -fsSL https://shateelahmed.github.io/jef/apt/jef.gpg | sudo tee /usr/share/keyrings/jef.gpg > /dev/null
+<span class="p">$ </span>echo "deb [signed-by=/usr/share/keyrings/jef.gpg] https://shateelahmed.github.io/jef/apt stable main" | sudo tee /etc/apt/sources.list.d/jef.list
+<span class="p">$ </span>sudo apt update && sudo apt install jef</pre>
+    </div>
+    <div class="panel" id="scoop">
+      <p>Windows.</p>
+      <pre><span class="p">&gt; </span>scoop bucket add shateelahmed https://github.com/shateelahmed/scoop-bucket
+<span class="p">&gt; </span>scoop install jef</pre>
+    </div>
+    <div class="panel" id="winget">
+      <p>Windows. New versions reach winget after Microsoft reviews them, usually within a few days of a release.</p>
+      <pre><span class="p">&gt; </span>winget install ShateelAhmed.jef</pre>
+    </div>
+    <div class="panel" id="cargo">
+      <p>Anywhere Rust runs.</p>
+      <pre><span class="p">$ </span>cargo install jef --locked</pre>
+    </div>
+    <div class="panel" id="script">
+      <p>macOS and Linux:</p>
+      <pre><span class="p">$ </span>curl --proto '=https' --tlsv1.2 -LsSf https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.sh | sh</pre>
+      <p>Windows PowerShell:</p>
+      <pre><span class="p">&gt; </span>powershell -ExecutionPolicy Bypass -c "irm https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.ps1 | iex"</pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Get started</h2>
+    <p class="sub">Tell jef where your repositories live, then ask it anything.</p>
+    <div class="panel on" style="border-radius:14px">
+      <pre><span class="p">$ </span>jef config init      <span class="p"># create ~/.config/jef/config.toml</span>
+<span class="p">$ </span>jef config edit      <span class="p"># set target_dir to your project folder</span>
+<span class="p">$ </span>jef status</pre>
+    </div>
+    <p class="sub" style="margin-top:22px">The <a href="https://github.com/shateelahmed/jef#readme">README</a> covers every command and option, and <a href="https://github.com/shateelahmed/jef#how-jef-compares">how jef compares</a> to similar tools.</p>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>jef is free software under the <a href="https://github.com/shateelahmed/jef/blob/main/LICENSE">MIT License</a>.</span>
+    <span><a href="https://github.com/shateelahmed/jef/releases">Releases</a> · <a href="https://github.com/shateelahmed/jef/discussions">Discussions</a> · <a href="https://github.com/shateelahmed/jef/blob/main/CONTRIBUTING.md">Contributing</a> · <a href="apt/">apt repository</a></span>
+  </footer>
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', t === tab); });
+      document.querySelectorAll('#install .panel').forEach(function (p) { p.classList.toggle('on', p.id === tab.dataset.tab); });
+    });
+  });
+  document.querySelectorAll('pre').forEach(function (pre) {
+    var button = document.createElement('button');
+    button.className = 'copy';
+    button.textContent = 'Copy';
+    button.addEventListener('click', function () {
+      var text = Array.from(pre.childNodes)
+        .filter(function (n) { return !(n.classList && (n.classList.contains('p') || n.classList.contains('copy'))); })
+        .map(function (n) { return n.textContent; }).join('')
+        .split('\n').map(function (l) { return l.replace(/\s+#.*$/, '').trimEnd(); }).join('\n').trim();
+      navigator.clipboard.writeText(text).then(function () {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy'; }, 1500);
+      });
+    });
+    pre.appendChild(button);
+  });
+</script>
+</body>
+</html>
