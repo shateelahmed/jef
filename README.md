@@ -156,11 +156,8 @@ scoop bucket add shateelahmed https://github.com/shateelahmed/scoop-bucket
 scoop install jef
 ```
 
-### AUR (Arch Linux)
-```sh
-yay -S jef-bin        # or paru -S jef-bin, or by hand with makepkg
-```
-`jef-bin` installs the release binary and completions for bash, zsh and fish.
+### AUR (Arch Linux): coming soon
+The `jef-bin` package is ready and will be published to the AUR soon. Until then, use the install script below or `cargo install jef --locked`.
 
 ### Install script (macOS and Linux)
 ```sh

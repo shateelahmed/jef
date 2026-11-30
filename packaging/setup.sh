@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One-time setup of the package channels. Run it once from the repository root:
 #
-#   bash packaging/setup.sh
+#   bash packaging/setup.sh          # everything except the AUR
+#   bash packaging/setup.sh --aur    # also the AUR key, once you have an AUR account
 #
 # It needs gh (logged in), gpg and ssh-keygen, and it:
 #  1. creates the apt signing key in your gpg keyring (your keyring is the backup; it has no
@@ -13,8 +14,10 @@
 #     release workflow adds the apt repository there;
 #  4. creates the public repository shateelahmed/scoop-bucket with a deploy key, stored as the
 #     SCOOP_BUCKET_DEPLOY_KEY secret;
-#  5. creates the SSH key the release workflow pushes to the AUR with, stored as the
-#     AUR_SSH_PRIVATE_KEY secret, and prints its public half for your AUR account.
+#  5. with --aur only: creates the SSH key the release workflow pushes to the AUR with, stored
+#     as the AUR_SSH_PRIVATE_KEY secret, and prints its public half for your AUR account. Do
+#     this only once the account exists: with the secret set, releases push to the AUR, and a
+#     push with a key the AUR doesn't know fails the release.
 # Nothing is published: no release, tag or package. Each step is skipped when already done
 # (the signing key secret is simply set again).
 set -euo pipefail
@@ -114,7 +117,9 @@ if ! gh secret list -R "$repo" | grep -q '^SCOOP_BUCKET_DEPLOY_KEY'; then
 fi
 
 echo "== AUR"
-if ! gh secret list -R "$repo" | grep -q '^AUR_SSH_PRIVATE_KEY'; then
+if [ "${1:-}" != "--aur" ]; then
+    echo "skipped (run with --aur once you have an AUR account)"
+elif ! gh secret list -R "$repo" | grep -q '^AUR_SSH_PRIVATE_KEY'; then
     keydir=$(mktemp -d)
     ssh-keygen -q -t ed25519 -N '' -C "jef release workflow (AUR)" -f "$keydir/key"
     gh secret set AUR_SSH_PRIVATE_KEY -R "$repo" < "$keydir/key"

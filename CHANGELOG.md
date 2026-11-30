@@ -11,7 +11,6 @@ First release. jef is now a single binary for macOS, Linux and Windows, rewritte
 - Homebrew: `brew install shateelahmed/tap/jef`
 - apt: add `https://shateelahmed.github.io/jef/apt` (see the README), then `sudo apt install jef`
 - Scoop: `scoop bucket add shateelahmed https://github.com/shateelahmed/scoop-bucket`, then `scoop install jef`
-- AUR: `yay -S jef-bin` (or any AUR helper)
 - winget: `winget install ShateelAhmed.jef` (once Microsoft has reviewed the package, usually a few days after the release)
 - macOS and Linux script: `curl --proto '=https' --tlsv1.2 -LsSf https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.sh | sh`
 - Windows script: `powershell -ExecutionPolicy Bypass -c "irm https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.ps1 | iex"`
