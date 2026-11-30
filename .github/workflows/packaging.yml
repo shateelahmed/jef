@@ -1,0 +1,108 @@
+# Checks the package-manager packaging without publishing anything:
+# - apt: build the .deb packages from a release-style archive, put them in a signed apt
+#   repository (throwaway key), install jef from it with apt and run it.
+# - winget: render the manifests for a locally built zip, validate them, install jef from them
+#   with winget and run it.
+name: Packaging
+
+on:
+  push:
+    paths:
+      - "packaging/**"
+      - "Cargo.toml"
+      - "dist-workspace.toml"
+      - ".github/workflows/packaging.yml"
+      - ".github/workflows/publish-apt.yml"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  apt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb
+      - name: Install reprepro
+        run: sudo apt-get update -q && sudo apt-get install -y -q reprepro
+
+      - name: Build a release-style archive
+        run: |
+          cargo build --release --locked
+          mkdir -p dist/jef-x86_64-unknown-linux-gnu
+          cp target/release/jef README.md LICENSE dist/jef-x86_64-unknown-linux-gnu/
+          tar -cJf dist/jef-x86_64-unknown-linux-gnu.tar.xz -C dist jef-x86_64-unknown-linux-gnu
+
+      - name: Build the package
+        run: packaging/apt/build-debs.sh dist
+
+      - name: Build a signed repository with a throwaway key
+        run: |
+          gpg --batch --passphrase '' --quick-gen-key "jef test <test@example.invalid>" rsa3072 sign never
+          key=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^sec/ { print $5; exit }')
+          gpg --export "$key" > packaging/apt/jef.gpg
+          packaging/apt/update-repo.sh "$RUNNER_TEMP/site/apt" stable "$key" target/debian/*.deb
+          find "$RUNNER_TEMP/site/apt/dists" -type f | sort
+
+      - name: Install jef from the repository with apt
+        run: |
+          sudo install -m 644 "$RUNNER_TEMP/site/apt/jef.gpg" /usr/share/keyrings/jef.gpg
+          echo "deb [signed-by=/usr/share/keyrings/jef.gpg] file://$RUNNER_TEMP/site/apt stable main" | sudo tee /etc/apt/sources.list.d/jef.list
+          sudo apt-get update -q -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/jef.list -o Dir::Etc::sourceparts=-
+          sudo apt-get install -y jef
+          jef --version
+          dpkg -L jef
+          test -f /usr/share/bash-completion/completions/jef
+
+  winget:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build a release-style zip
+        shell: pwsh
+        run: |
+          cargo build --release --locked
+          New-Item -ItemType Directory dist | Out-Null
+          Compress-Archive -Path target/release/jef.exe, README.md, LICENSE -DestinationPath dist/jef-x86_64-pc-windows-msvc.zip
+
+      - name: Render the manifests
+        shell: bash
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          # winget needs an https URL to download from; serve the zip locally instead and
+          # point the manifest at it (the hash is what matters)
+          packaging/winget/render.sh "$version" dist/jef-x86_64-pc-windows-msvc.zip "http://localhost:8123/jef-x86_64-pc-windows-msvc.zip" manifests
+          cat manifests/*.yaml
+
+      - name: Make sure winget is available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Install-PackageProvider -Name NuGet -Force | Out-Null
+            Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery | Out-Null
+            Repair-WinGetPackageManager -AllUsers -Latest
+          }
+          winget --version
+
+      - name: Validate the manifests
+        shell: pwsh
+        run: winget validate --manifest manifests
+
+      - name: Install jef with winget from the manifests
+        shell: pwsh
+        run: |
+          winget settings --enable LocalManifestFiles
+          winget settings --enable InstallerHashOverride
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8123', '--directory', 'dist' -PassThru
+          Start-Sleep -Seconds 2
+          # the Git.Git dependency is already on the runner; skip resolving it from the store
+          winget install --manifest manifests --accept-package-agreements --accept-source-agreements --skip-dependencies --disable-interactivity
+          $server | Stop-Process
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
+          jef --version

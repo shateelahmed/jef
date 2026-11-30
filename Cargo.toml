@@ -4,6 +4,7 @@ version = "1.0.0"
 edition = "2021"
 description = "Run git operations across every first-level git repository of a directory"
 repository = "https://github.com/shateelahmed/jef"
+homepage = "https://github.com/shateelahmed/jef#readme"
 license = "MIT"
 publish = false
 
@@ -37,3 +38,24 @@ dist = true
 assert_cmd = "2.2.2"
 predicates = "3.1.4"
 tempfile = "3.27.0"
+
+# Debian package (cargo-deb), built from the release binaries by .github/workflows/publish-apt.yml
+[package.metadata.deb]
+maintainer = "Shateel Ahmed <shateelahmed@users.noreply.github.com>"
+copyright = "2026 Shateel Ahmed"
+license-file = ["LICENSE", "0"]
+section = "vcs"
+priority = "optional"
+depends = "git"
+extended-description = """\
+jef runs git commands across every first-level git repository in a directory: \
+find, check out, pull, push, merge, rebase, sync and clean up branches in all \
+the repositories of a project at once."""
+assets = [
+    ["target/release/jef", "usr/bin/", "755"],
+    ["README.md", "usr/share/doc/jef/", "644"],
+    ["CHANGELOG.md", "usr/share/doc/jef/", "644"],
+    ["target/completions/jef.bash", "usr/share/bash-completion/completions/jef", "644"],
+    ["target/completions/_jef", "usr/share/zsh/vendor-completions/_jef", "644"],
+    ["target/completions/jef.fish", "usr/share/fish/vendor_completions.d/jef.fish", "644"],
+]

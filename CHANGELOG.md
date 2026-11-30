@@ -8,8 +8,11 @@ First release. jef is now a single binary for macOS, Linux and Windows, rewritte
 
 ### Install
 
-- macOS and Linux: `curl --proto '=https' --tlsv1.2 -LsSf https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.sh | sh`
-- Windows: `powershell -ExecutionPolicy Bypass -c "irm https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.ps1 | iex"`
+- Homebrew: `brew install shateelahmed/tap/jef`
+- apt: add `https://shateelahmed.github.io/jef/apt` (see the README), then `sudo apt install jef`
+- winget: `winget install ShateelAhmed.jef`
+- macOS and Linux script: `curl --proto '=https' --tlsv1.2 -LsSf https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.sh | sh`
+- Windows script: `powershell -ExecutionPolicy Bypass -c "irm https://github.com/shateelahmed/jef/releases/latest/download/jef-installer.ps1 | iex"`
 - From source: `cargo install --git https://github.com/shateelahmed/jef --locked`
 
 ### Commands
