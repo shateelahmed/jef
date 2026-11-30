@@ -15,6 +15,10 @@ Find, check out, pull, push, merge, rebase, sync and clean up branches across al
 
 [Install](#installation) · [Quick start](#quick-start) · [Commands](#commands) · [Configuration](#configuration) · [Changelog](CHANGELOG.md)
 
+<br>
+
+![jef status, find, checkout and merged across four repositories](docs/demo/demo.gif)
+
 </div>
 
 ---
@@ -31,6 +35,21 @@ jef finds, checks out, pulls, pushes, merges, rebases or deletes a branch in eve
 - 🛡️ **Safe:** `--dry-run` shows what would happen, commands that delete or rewrite branches ask first, and `jef merged` never deletes protected branches. It is enthusiastic, not reckless.
 - 🎯 **Focused:** `-m api,web` limits any command to the repositories you name. The other eight can sit this one out.
 - 📦 **Simple:** a single binary for macOS, Linux and Windows. It needs nothing but git, which you already have, because you have ten repositories.
+
+## How jef compares
+
+There are good tools in this space, and the right one depends on how you work. A short, honest guide:
+
+| | jef | [gita](https://github.com/nosarthur/gita) | [mani](https://github.com/alajmo/mani) | [myrepos](https://myrepos.branchable.com/) (`mr`) | [repo](https://gerrit.googlesource.com/git-repo) |
+|---|---|---|---|---|---|
+| Finds repositories | every git repository in one folder, nothing to register | repositories you add (`gita add`) | projects listed in `mani.yaml` | repositories listed in `.mrconfig` | a manifest file |
+| Built around | branches across repositories | an overview of many repositories | tasks you define | running commands in many repositories | checking out and syncing a manifest |
+| Version control systems | git | git | anything with a shell | git, Mercurial, Subversion and more | git |
+| Install | one binary | Python (pip) | one binary | Perl script | Python script |
+
+**Pick jef** when your repositories already sit side by side in one folder and your day is about branches: finding a feature branch, switching every repository to it, keeping it up to date and cleaning up afterwards. Those are built-in commands, not tasks you write, and the ones that change something show a plan with `--dry-run` and ask before deleting or rewriting branches.
+
+**Pick something else** when your repositories live all over the disk or need cloning from a list (mani, repo), when you want your own named tasks (mani), or when you use version control systems other than git (myrepos).
 
 ## Quick start
 
