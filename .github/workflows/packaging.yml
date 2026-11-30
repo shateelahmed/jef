@@ -80,17 +80,27 @@ jobs:
           packaging/winget/render.sh "$version" dist/jef-x86_64-pc-windows-msvc.zip "http://localhost:8123/jef-x86_64-pc-windows-msvc.zip" manifests
           cat manifests/*.yaml
 
-      # the runner's winget can be older than the manifest schema render.sh writes; use the latest
-      - name: Install the latest winget
+      - name: Show the winget version
         shell: pwsh
-        run: |
-          Install-PSResource -Name Microsoft.WinGet.Client -Repository PSGallery -TrustRepository -Quiet
-          Repair-WinGetPackageManager -AllUsers -Latest
-          winget --version
+        run: winget --version
 
+      # The runner's winget can be older than the manifest schema render.sh writes (it can't be
+      # upgraded there), and then warns that the schema header URL doesn't match and exits 1.
+      # Accept that one warning; fail on any other warning or error.
       - name: Validate the manifests
         shell: pwsh
-        run: winget validate --manifest manifests
+        run: |
+          $out = winget validate --manifest manifests | Out-String
+          $code = $LASTEXITCODE
+          Write-Output $out
+          if ($code -eq 0) { exit 0 }
+          $warnings = $out -split "`r?`n" | Where-Object { $_ -match '^Manifest (Warning|Error)' }
+          $other = $warnings | Where-Object { $_ -notmatch '^Manifest Warning: The schema header URL does not match' }
+          if ($out -match 'succeeded with warnings' -and -not $other) {
+            Write-Output "Only schema header warnings (this winget is older than the manifest schema); accepted."
+            exit 0
+          }
+          exit $code
 
       - name: Install jef with winget from the manifests
         shell: pwsh
