@@ -5,44 +5,44 @@ Origin: jef
 Label: jef
 Suite: stable
 Codename: stable
-Date: Mon, 30 Nov 2026 14:30:50 UTC
+Date: Tue, 22 Dec 2026 05:46:45 UTC
 Architectures: amd64 arm64
 Components: main
 Description: jef, git across every repository of a directory
 MD5Sum:
- f01d122d0560181987e4e7d415950001 744 main/binary-amd64/Packages
- 2a116cf2fff8dc3a1cac6035db70cc49 491 main/binary-amd64/Packages.gz
+ 4bd13e5f935141ed6f9c92bfd9606570 744 main/binary-amd64/Packages
+ b39cc48a2c5d3d85dd652b0237ad5332 489 main/binary-amd64/Packages.gz
  e3f6329c7f0dc6e67cf90f1f6887488b 136 main/binary-amd64/Release
- 94a81f89f46334c7d21d05f1a1cf45a5 743 main/binary-arm64/Packages
- a38649f6c666cdcb0d827b3f3efb387f 488 main/binary-arm64/Packages.gz
+ 0aa9cb8b58b451c653876ef2767edeb3 743 main/binary-arm64/Packages
+ 162151c9f9e87a2e5c92af3579c223ef 491 main/binary-arm64/Packages.gz
  516b5b2cd9b41b26ac67981089e0a386 136 main/binary-arm64/Release
 SHA1:
- 5af3753b90eee04b13a2a6f24ea87a8463dce9e5 744 main/binary-amd64/Packages
- 3e5d4181d8456392c05ea325026dcf61ebe63e9b 491 main/binary-amd64/Packages.gz
+ 6ae5b69aa703b1f3581e0e95898a78d966e792ad 744 main/binary-amd64/Packages
+ 7ec06577696311a4ec00c1b5e588922f93378835 489 main/binary-amd64/Packages.gz
  e403b29b3ea2ac9a03e4de1b4124b0a8b40b77af 136 main/binary-amd64/Release
- 767458b3ea25a3a83f527576ed8cffb92b2f1ec0 743 main/binary-arm64/Packages
- 3865d661c3da7b2b8dc5ffae3ff2dfc63a6c7e22 488 main/binary-arm64/Packages.gz
+ 3bc68af0c0aca70b8c030a826ccd42c74c976deb 743 main/binary-arm64/Packages
+ 0bc038ddbbc1295fbf0da0a25ae847b3a826eeb4 491 main/binary-arm64/Packages.gz
  faf69c777ed1a556cb17f9833e9246201e66521c 136 main/binary-arm64/Release
 SHA256:
- f49356fd14a646d5eb99feadae7672a678c73b05bb3bcbcac819eb8b3e9c1730 744 main/binary-amd64/Packages
- 6b13fc559eed45aa95f1aa592779dfdc3d5aa1f85df64822158ecd3219e9f7cc 491 main/binary-amd64/Packages.gz
+ ba7d02ea0c58a3412298663a01f05c291f341140f94d8ffbab6f14f488cfabcd 744 main/binary-amd64/Packages
+ 27f7319b6e9cef6c00db6bcceb3fac8a366cebd28f5cd80cbf7bc1fa52bc06a0 489 main/binary-amd64/Packages.gz
  f87bbe9ca10e5143c061b21915bf8cae0dbd79b238aeb3112f1df70e26fb9508 136 main/binary-amd64/Release
- 80aefa62a53291bc7c34e758ce12df63795472b1cc3992334d6bda511f717004 743 main/binary-arm64/Packages
- 2f2de00370321b93120e723e4e862b3d043eacd5cc797e1941b1f2121710654f 488 main/binary-arm64/Packages.gz
+ 4249d4d9a820ea4f9e8799ec9396409d4828680339366eff572708d8095b623c 743 main/binary-arm64/Packages
+ c8cb3fed6ca81b7e33d5bc6ad014b880d995254be690300768c10eeb2b17cd08 491 main/binary-arm64/Packages.gz
  c2710dcbe0848b60a86d2b1adc22dcc2b44204f6e099b24034d8501a86c4060d 136 main/binary-arm64/Release
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEEW6A17MURkHs9Yk+H96e2f1NuZE8FAmsNiJoACgkQ96e2f1Nu
-ZE/yYBAAtDOtYw7SlIOIduH7BrxWbOppaJDMqyT/h8/bIvnLWuQJUy8A0L0NpT1J
-r38562Wbc923oGxujSg0L+a5INJSOFWj5Ui4zL+Aso4xDhvKPK6iCiMDIXrptco7
-ttM/VZLjMaemPiIJN3FimLmQ27GEMrrmXXxDhOwjB+QBVWVb0wmVOnrrvlNmOxWn
-FT9t1mXA4VSmbVFMIS4A+CImAmJS4XhOkTr2SvEkyMz+unJ475jjcgtDuaD7RZn7
-w7OytBDh4AoNLc87qw1mXMzfp+F2szyX6vHQtblCUX5RficUXDDMsHwOT3h547y/
-uexTZ10oMdaJK3fkhHTOGjF8t031xzkT+tkVx3rAG18luVWBMc3aS9/eNkSGNSKp
-xrBN1VHvqy7L/MBP/tGQXE+aJmPcGjXCRrQwtVK/xcpp/IOPu21hFDtqfn9YvA0+
-tOGn1C/iptFHUON5GUCk+akpu5+RtGeSCrdTXkJJLdCyD1V8yR+sfZKi1U8P9JZ5
-zAqYr+Jcjkxe+gLLfl8GjesPFXazB+FHuVvrVXKaAQn9+lmB5NYq9HReh2mhkVuh
-4+Y0hChqjDVFTfLO4Qbj+Vyl2ZTx9nYILWYq+ZOdQE6KEy9eC3ZPPOmvplwOlmBt
-oHJN6A1G5Z5iPkP1VltSuXxcyTyc3R+llhw0JGjMCalrfqsHGk4=
-=Jt6V
+iQIzBAEBCgAdFiEEW6A17MURkHs9Yk+H96e2f1NuZE8FAmsqDsUACgkQ96e2f1Nu
+ZE/gGw//SpLMwrlkXJghfF2VUNUw7wp9D61xCTsXHBTZbPZKesZHbxnKxsOOkmCI
+FI/gAtB6ZX71PDv5Wp7otwRqM4oPZ/zXuWVCbbktIZ44BQRc0rBaQ+dJ52axbriK
+ycbE3bL5aKwh8RxRLjv3jr7MbwVOZj5B+5haNZ6ZvpP9BOCKw4fqmqeVimIr6qck
+T5OZXhq5iXMN428YcVceCJtbm08ngetpjExHHF6lH/jVCNEtkvIpAplWWOfKBdI6
+ja9BHfJwFGlf0YEYdezDctIKRyEI1a7ci3Q1OggHuzOUvoljG4r1gmEcK9tu0V1G
+VXgGGt3ewbdLoEzNTmwF3WR8ulWGtovnku+o33BGDP9ZNdiLflva/l2d5EL9Xavw
+aMELMU6YND1Y8P5HUIlLls9KVxhclsmHo3cGevbT8bW/SezClipi+YXcOnf/dIMP
+GegRUrSRoMpeEnYkuZkxkMh0lQ9XFSDfX3QKyxBRrRDJ/mEKHWBwaUCi/EqfMJ68
+fp/5mF7kiGIujOKLbWl2iJkZaDaKC/VQvNFOUAs7BDcGzeL/ef2K9skunuyZPv8K
+JPnn20yN9qSsPcx38jJNCaEhXauyRnoKwSrl4gQI/153h86pw6W+p5ApvUGoG2j7
+VoHopYQ77LY9hCp8ilxH1nZEveE7BVRKTOo7Loi6E+Sy1sxQZfY=
+=XDml
 -----END PGP SIGNATURE-----
