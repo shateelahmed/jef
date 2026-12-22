@@ -2,6 +2,12 @@
 
 All notable changes to jef are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.1.2 - 2026-12-22
+
+### Fixed
+
+- `cargo install jef --locked` no longer warns about yanked packages: `serde` is updated from the yanked 1.0.229 to 1.0.230.
+
 ## 1.1.1 - 2026-12-22
 
 ### Fixed

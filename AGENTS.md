@@ -39,4 +39,5 @@ These rules apply whatever AI coding harness is used (Claude Code, Codex, Copilo
 - Objective checks before any model review: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (while iterating, `cargo test --test <name>`), `openspec validate --specs --strict` and `openspec validate <change> --strict`.
 - Code must build and pass on macOS, Linux and Windows (the CI matrix). Git is run as a subprocess with argv, never through a shell.
 - Never commit, and never run `openspec archive`, unless the user explicitly asks.
+- Before every release (tag, `cargo publish`), run `packaging/check-yanked.sh`: a published `Cargo.lock` can't be changed, and `cargo install jef --locked` warns about every yanked package in it. Fix a hit with `cargo update -p <name>` and run the checks again before releasing.
 - Always run `openspec validate --all --strict` before reporting back to the user, and fix every error and warning first, whatever the task. Run it again after `openspec archive`: merging a change's deltas into the main specs can leave an over-long requirement or a `TBD` Purpose.
