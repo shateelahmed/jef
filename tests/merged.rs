@@ -913,6 +913,7 @@ fn a_fast_forward_merged_branch_counts_as_empty() {
 
 /// Make origin refuse any push that deletes `branch`, rejecting the whole push the way
 /// GitLab's protected-branch check does.
+#[cfg(unix)]
 fn reject_deleting(f: &Fixture, repo: &str, branch: &str) {
     let hook = f.origin(repo).join("hooks").join("pre-receive");
     fs::write(
