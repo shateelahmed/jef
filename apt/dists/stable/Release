@@ -2,28 +2,28 @@ Origin: jef
 Label: jef
 Suite: stable
 Codename: stable
-Date: Tue, 22 Dec 2026 05:46:45 UTC
+Date: Tue, 22 Dec 2026 06:29:51 UTC
 Architectures: amd64 arm64
 Components: main
 Description: jef, git across every repository of a directory
 MD5Sum:
- 4bd13e5f935141ed6f9c92bfd9606570 744 main/binary-amd64/Packages
- b39cc48a2c5d3d85dd652b0237ad5332 489 main/binary-amd64/Packages.gz
+ 4efb85cc95ba8414fea132023230e03f 744 main/binary-amd64/Packages
+ 5db7a50cf0bc6bd12a42351fc556b3da 491 main/binary-amd64/Packages.gz
  e3f6329c7f0dc6e67cf90f1f6887488b 136 main/binary-amd64/Release
- 0aa9cb8b58b451c653876ef2767edeb3 743 main/binary-arm64/Packages
- 162151c9f9e87a2e5c92af3579c223ef 491 main/binary-arm64/Packages.gz
+ aa8429a4ee626bd6a34b96553a4fec47 743 main/binary-arm64/Packages
+ 31ba45da71322555b152033e7419cbaf 490 main/binary-arm64/Packages.gz
  516b5b2cd9b41b26ac67981089e0a386 136 main/binary-arm64/Release
 SHA1:
- 6ae5b69aa703b1f3581e0e95898a78d966e792ad 744 main/binary-amd64/Packages
- 7ec06577696311a4ec00c1b5e588922f93378835 489 main/binary-amd64/Packages.gz
+ 6fed25fb25b820b21f74ab642faa896ad373e56b 744 main/binary-amd64/Packages
+ 8dda89a52eced726ecf03e7d5d1f2e870962ba72 491 main/binary-amd64/Packages.gz
  e403b29b3ea2ac9a03e4de1b4124b0a8b40b77af 136 main/binary-amd64/Release
- 3bc68af0c0aca70b8c030a826ccd42c74c976deb 743 main/binary-arm64/Packages
- 0bc038ddbbc1295fbf0da0a25ae847b3a826eeb4 491 main/binary-arm64/Packages.gz
+ a2d31bf0347382a9879e8c2e62835d22410981f3 743 main/binary-arm64/Packages
+ 87bea2d0961d27a50eab1ceb496692120b89e0ca 490 main/binary-arm64/Packages.gz
  faf69c777ed1a556cb17f9833e9246201e66521c 136 main/binary-arm64/Release
 SHA256:
- ba7d02ea0c58a3412298663a01f05c291f341140f94d8ffbab6f14f488cfabcd 744 main/binary-amd64/Packages
- 27f7319b6e9cef6c00db6bcceb3fac8a366cebd28f5cd80cbf7bc1fa52bc06a0 489 main/binary-amd64/Packages.gz
+ 4e3a72f8d961f69f9c26dd2fdbec49328c8d521b9907f1ebb2760578d1cd226f 744 main/binary-amd64/Packages
+ 28832193690f8011d8007da82396b710a7aedaae4d538e75321d53a76515d613 491 main/binary-amd64/Packages.gz
  f87bbe9ca10e5143c061b21915bf8cae0dbd79b238aeb3112f1df70e26fb9508 136 main/binary-amd64/Release
- 4249d4d9a820ea4f9e8799ec9396409d4828680339366eff572708d8095b623c 743 main/binary-arm64/Packages
- c8cb3fed6ca81b7e33d5bc6ad014b880d995254be690300768c10eeb2b17cd08 491 main/binary-arm64/Packages.gz
+ a829bb0ceb488f36ebd03a7af64b3be6dedf964325537b78750995d6366d5293 743 main/binary-arm64/Packages
+ b931dad198b5b66c46ae4d39fa6c3142c2fd85811ef8c493a38dd1df490e29c0 490 main/binary-arm64/Packages.gz
  c2710dcbe0848b60a86d2b1adc22dcc2b44204f6e099b24034d8501a86c4060d 136 main/binary-arm64/Release

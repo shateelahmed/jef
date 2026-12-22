@@ -1,17 +1,17 @@
 Package: jef
-Version: 1.1.0-1
+Version: 1.1.2-1
 Architecture: arm64
 Homepage: https://github.com/shateelahmed/jef#readme
 Maintainer: Shateel Ahmed <shateelahmed@users.noreply.github.com>
-Installed-Size: 3280
+Installed-Size: 3260
 Depends: git
 Priority: optional
 Section: vcs
-Filename: pool/main/j/jef/jef_1.1.0-1_arm64.deb
-Size: 962592
-SHA256: 56ee67c54a604d449802fa8aac1e9bd3031825d51f299e89b66754731d0b0253
-SHA1: e4dfd96562387aeca22199ff2df1d4b0811a4e4a
-MD5sum: 9b40b893fe41fbd34a4f3f592fa73b88
+Filename: pool/main/j/jef/jef_1.1.2-1_arm64.deb
+Size: 963144
+SHA256: ee0880d9e60edd84c6755f90392e8227ba25bcad28bf015af6ac5a3ed23ee766
+SHA1: b702e6fee85657f49019a1f97ef641a7d964fdfd
+MD5sum: 8c2f34d8654c5ea3fdd762386055dc79
 Description: Run git operations across every first-level git repository of a directory
  jef runs git commands across every first-level git repository in a directory:
  find, check out, pull, push, merge, rebase, sync and clean up branches in all
