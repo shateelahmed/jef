@@ -41,7 +41,7 @@ Listing, and optionally deleting, branches already merged into the default branc
 - **THEN** a single notice is printed and only the ancestor test is used
 
 ### Requirement: Bulleted list format
-Branch lists (the listing, the `--delete` plan, the dry run and the result) SHALL be bulleted blocks: the repository name with its branch count, an indented `local` and/or `remote` label with its count (only when that group has branches), then one `- <branch>` line per branch (remote ones prefixed `origin/`). Blocks are separated by a blank line and problems are indented under the name. The plan, dry run and result indent the blocks by 2. Each list starts with a `Total` line.
+Branch lists (the listing, the `--delete` plan, the dry run and the result) SHALL be bulleted blocks: the repository name with its branch count, an indented `local` and/or `remote` label with its count (only when that group has branches), then one `- <branch>` line per branch (remote ones prefixed `origin/`). Blocks are separated by a blank line and problems are indented under the name. The plan, dry run and result indent the blocks by 2. Each list starts with a `Total` line. In the plan and the dry run, every count (the `Total` line, the repository's and each group's) SHALL include only branches that will be deleted; in the deletion result, only branches that were deleted. Branches that are kept, changed since the scan or could not be deleted are still listed with their notes but not counted, and a repository or group with none counted has no count; such a repository is not counted in the total.
 
 #### Scenario: Colours
 - **WHEN** stdout is a terminal and `NO_COLOR` is unset
@@ -53,7 +53,7 @@ Branch lists (the listing, the `--delete` plan, the dry run and the result) SHAL
 
 #### Scenario: Counts
 - **WHEN** repository `alpha` shows two local and one remote branch
-- **THEN** its lines are `alpha (3)`, `  local (2)` and `  remote (1)`; each count has the colour of the name or label it follows; branches noted as kept are counted
+- **THEN** its lines are `alpha (3)`, `  local (2)` and `  remote (1)`; each count has the colour of the name or label it follows; in the listing, branches noted as kept are counted
 
 #### Scenario: Total line
 - **WHEN** branches are shown in 2 repositories, 4 in all
@@ -66,6 +66,10 @@ Branch lists (the listing, the `--delete` plan, the dry run and the result) SHAL
 #### Scenario: Nothing to show
 - **WHEN** no branches are shown
 - **THEN** no `Total` line is printed
+
+#### Scenario: Kept branches not counted when deleting
+- **WHEN** `alpha` has a merged branch `feat` that is checked out and another merged branch `old`, and the user runs `jef merged -D -y`
+- **THEN** the plan and the result show `  Total: 1 branch in 1 repository`, `  alpha (1)` and `    local (1)`, with both branches listed and `feat` marked `(checked out, kept)`
 
 ### Requirement: What counts as merged
 A branch SHALL count as merged when it is an ancestor of the base, or when merging it into the base would change nothing (squash and rebase merges). `$DEFAULT_BRANCH`, `origin/HEAD` and origin's HEAD branch SHALL never be listed.
@@ -145,6 +149,10 @@ After deleting, `jef merged -D` SHALL print "Deleted merged branches:" followed 
 - **WHEN** origin rejects the deletion in `alpha`
 - **THEN** `      - origin/feat (could not delete)` is shown, the repository counts as failed and the exit status is 3
 
+#### Scenario: One branch refused
+- **WHEN** origin refuses to delete `origin/locked` (rejecting any push that includes it) and `origin/one` and `origin/two` are also merged
+- **THEN** `origin/one` and `origin/two` are deleted, `      - origin/locked (could not delete)` is shown with the server's message below it, the counts say 2 branches, the repository counts as failed and the exit status is 3
+
 ### Requirement: Dry run
 With `-D`, `-n`/`--dry-run` SHALL print "Would delete these merged branches:" followed by the same bulleted blocks as the listing (indented by 2, problems under the repository name, checked-out branches marked `(checked out, kept)`), never prompt (even with `-y`) and change nothing. It SHALL NOT print per-branch "Would delete" lines or "Working directory" headers. A repository with deletable branches counts as done, one with a failed fetch as failed, others as skipped.
 
@@ -187,7 +195,7 @@ A merged branch whose tip is on the first-parent history of the base SHALL be li
 - **THEN** it is not treated as empty
 
 ### Requirement: Compare-and-delete
-Deletion SHALL only remove a branch that still points at the commit recorded by the scan. Local branches SHALL be deleted with `git update-ref -d <ref> <sha>`; the remote branches of a repository with one `git push --delete` carrying `--force-with-lease=<ref>:<sha>` per branch, then `git ls-remote` SHALL tell which are gone. A moved branch SHALL be kept with the yellow note `(changed since scan, kept)` and not counted as failed.
+Deletion SHALL only remove a branch that still points at the commit recorded by the scan. Local branches SHALL be deleted with `git update-ref -d <ref> <sha>`; the remote branches of a repository with one `git push --delete` carrying `--force-with-lease=<ref>:<sha>` per branch, then `git ls-remote` SHALL tell which are gone, and each branch still on origin at its scanned commit SHALL be retried with its own leased push so that one refused branch does not keep the others. A moved branch SHALL be kept with the yellow note `(changed since scan, kept)` and not counted as failed.
 
 #### Scenario: Pushed after the scan
 - **WHEN** somebody pushes to origin branch `feat` after the scan and the user confirms

@@ -2,6 +2,12 @@
 
 All notable changes to jef are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- `jef merged -D`: when origin refuses to delete one branch (for example a protected branch on GitLab), the other branches are still deleted; each refused branch shows the server's reason. In the plan, the dry run and the result, the counts include only branches that will be or were deleted.
+
 ## 1.1.0 - 2026-12-14
 
 ### Added

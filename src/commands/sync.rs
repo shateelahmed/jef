@@ -268,6 +268,7 @@ fn print_plan(indent: &str, repos: &[Repo], plans: &[Plan], default: &str) {
                     groups: vec![Group {
                         label: None,
                         items: b.iter().map(Item::new).collect(),
+                        count: None,
                     }],
                 };
                 print!("{}", node.render(indent));

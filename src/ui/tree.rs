@@ -51,6 +51,8 @@ pub struct Group {
     /// The heading without the count (magenta); `None` puts the items right under the repository.
     pub label: Option<String>,
     pub items: Vec<Item>,
+    /// The count after the heading; `None` counts the items. A count of 0 is not shown.
+    pub count: Option<usize>,
 }
 
 /// A repository and its groups.
@@ -90,7 +92,10 @@ impl Node {
         for group in &self.groups {
             let mut item_indent = format!("{indent}  ");
             if let Some(label) = &group.label {
-                let heading = format!("{label} ({})", group.items.len());
+                let heading = match group.count.unwrap_or(group.items.len()) {
+                    0 => label.clone(),
+                    n => format!("{label} ({n})"),
+                };
                 out.push_str(&format!("{indent}  {}\n", paint(MAGENTA, &heading)));
                 item_indent.push_str("  ");
             }
@@ -120,6 +125,7 @@ mod tests {
             vec![
                 Group {
                     label: Some("local".into()),
+                    count: None,
                     items: vec![
                         Item::new("a").note(" (kept)").detail("abc123"),
                         Item::new("b"),
@@ -128,6 +134,7 @@ mod tests {
                 Group {
                     label: Some("remote".into()),
                     items: vec![Item::new("origin/c")],
+                    count: None,
                 },
             ],
         );
@@ -145,6 +152,7 @@ mod tests {
             groups: vec![Group {
                 label: None,
                 items: vec![Item::new("stash@{0}").note(" wip")],
+                count: None,
             }],
         };
         assert_eq!(

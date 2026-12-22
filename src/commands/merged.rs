@@ -46,12 +46,41 @@ struct Branch {
     sha: String,
     kept: Option<Kept>,
     fate: Option<Fate>,
+    /// git's output when the branch could not be deleted.
+    error: String,
 }
 
 impl Branch {
+    fn new(name: String, sha: String, kept: Option<Kept>) -> Self {
+        Branch {
+            name,
+            sha,
+            kept,
+            fate: None,
+            error: String::new(),
+        }
+    }
     fn deletable(&self) -> bool {
         self.kept.is_none()
     }
+    fn counted(&self, mode: Counting) -> bool {
+        match mode {
+            Counting::All => true,
+            Counting::Deletable => self.deletable(),
+            Counting::Deleted => self.fate == Some(Fate::Deleted),
+        }
+    }
+}
+
+/// Which branches the counts of a list include.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Counting {
+    /// The listing: every branch shown.
+    All,
+    /// The plan and the dry run: branches that will be deleted.
+    Deletable,
+    /// The result: branches that were deleted.
+    Deleted,
 }
 
 /// The scan of one repository.
@@ -62,8 +91,6 @@ struct Scan {
     fetch_failed: bool,
     local: Vec<Branch>,
     remote: Vec<Branch>,
-    /// git push's output when a remote deletion failed.
-    push_output: String,
 }
 
 impl Scan {
@@ -77,10 +104,13 @@ impl Scan {
         self.has_merged() || self.has_problem()
     }
     fn deletable(&self) -> usize {
+        self.counted(Counting::Deletable)
+    }
+    fn counted(&self, mode: Counting) -> usize {
         self.local
             .iter()
             .chain(&self.remote)
-            .filter(|b| b.deletable())
+            .filter(|b| b.counted(mode))
             .count()
     }
 }
@@ -158,14 +188,17 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
     let mut counts = Counts::default();
     let found = scans.iter().any(Scan::has_merged);
     if !args.delete {
-        print_total("", &scans, false);
+        print_total("", &scans, Counting::All);
         for (repo, scan) in repos.iter().zip(&scans) {
             if !scan.shown() {
                 counts.add(Outcome::Skipped);
                 continue;
             }
             println!();
-            print!("{}", render(&repo.name, scan, "", default_branch, true));
+            print!(
+                "{}",
+                render(&repo.name, scan, "", default_branch, true, Counting::All)
+            );
             counts.add(if scan.fetch_failed {
                 Outcome::Failed
             } else if scan.has_merged() {
@@ -176,7 +209,7 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
         }
     } else if args.dry_run {
         println!("\nWould delete these merged branches:");
-        print_total("  ", &scans, false);
+        print_total("  ", &scans, Counting::Deletable);
         let mut first = true;
         for (repo, scan) in repos.iter().zip(&scans) {
             if !scan.shown() {
@@ -187,7 +220,17 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
                 println!();
             }
             first = false;
-            print!("{}", render(&repo.name, scan, "  ", default_branch, true));
+            print!(
+                "{}",
+                render(
+                    &repo.name,
+                    scan,
+                    "  ",
+                    default_branch,
+                    true,
+                    Counting::Deletable
+                )
+            );
             counts.add(if scan.fetch_failed {
                 Outcome::Failed
             } else if scan.deletable() > 0 {
@@ -201,7 +244,7 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
         let repo_count = scans.iter().filter(|s| s.deletable() > 0).count();
         if branch_count > 0 {
             println!("\nWill delete these merged branches:");
-            print_total("  ", &scans, true);
+            print_total("  ", &scans, Counting::Deletable);
             let mut first = true;
             for (repo, scan) in repos.iter().zip(&scans) {
                 if scan.deletable() == 0 {
@@ -211,7 +254,17 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
                     println!();
                 }
                 first = false;
-                print!("{}", render(&repo.name, scan, "  ", default_branch, false));
+                print!(
+                    "{}",
+                    render(
+                        &repo.name,
+                        scan,
+                        "  ",
+                        default_branch,
+                        false,
+                        Counting::Deletable
+                    )
+                );
             }
             println!();
             let question = format!(
@@ -225,20 +278,35 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
         if !(branch_count > 0 && args.yes) {
             println!();
         }
+        // delete everywhere first: the Total line counts what was deleted
+        let outcomes: Vec<Option<Outcome>> = repos
+            .iter()
+            .zip(scans.iter_mut())
+            .map(|(repo, scan)| scan.shown().then(|| delete_repo(repo, scan)))
+            .collect();
         println!("Deleted merged branches:");
-        print_total("  ", &scans, false);
+        print_total("  ", &scans, Counting::Deleted);
         let mut first = true;
-        for (repo, scan) in repos.iter().zip(scans.iter_mut()) {
-            if !scan.shown() {
+        for ((repo, scan), outcome) in repos.iter().zip(&scans).zip(outcomes) {
+            let Some(outcome) = outcome else {
                 counts.add(Outcome::Skipped);
                 continue;
-            }
-            let outcome = delete_repo(repo, scan);
+            };
             if !first {
                 println!();
             }
             first = false;
-            print!("{}", render(&repo.name, scan, "  ", default_branch, true));
+            print!(
+                "{}",
+                render(
+                    &repo.name,
+                    scan,
+                    "  ",
+                    default_branch,
+                    true,
+                    Counting::Deleted
+                )
+            );
             counts.add(outcome);
         }
     }
@@ -380,12 +448,7 @@ fn scan_repo(repo: &Repo, s: &Settings) -> Scan {
             } else {
                 None
             };
-            scan.local.push(Branch {
-                name,
-                sha,
-                kept,
-                fate: None,
-            });
+            scan.local.push(Branch::new(name, sha, kept));
         }
     }
 
@@ -399,12 +462,7 @@ fn scan_repo(repo: &Repo, s: &Settings) -> Scan {
             };
             let empty = ancestor && empty_tip(&sha);
             let kept = (empty && !s.include_empty).then_some(Kept::NoCommits);
-            scan.remote.push(Branch {
-                name,
-                sha,
-                kept,
-                fate: None,
-            });
+            scan.remote.push(Branch::new(name, sha, kept));
         }
     }
     scan
@@ -441,45 +499,20 @@ fn delete_repo(repo: &Repo, scan: &mut Scan) -> Outcome {
         .filter(|&i| scan.remote[i].deletable())
         .collect();
     if !targets.is_empty() {
-        let mut push: Vec<String> = vec!["push".into(), "origin".into(), "--delete".into()];
-        let mut remote_refs = Vec::new();
-        for &i in &targets {
-            let b = &scan.remote[i];
-            push.push(format!(
-                "--force-with-lease=refs/heads/{}:{}",
-                b.name, b.sha
-            ));
-            remote_refs.push(format!("refs/heads/{}", b.name));
-        }
-        push.extend(remote_refs.iter().cloned());
-        let (push_ok, push_output) = git.output_combined(&push).unwrap_or_default();
-        // a push can reject some branches and accept others: ask origin which are gone
-        let mut ls = vec!["ls-remote".to_string(), "origin".to_string()];
-        ls.extend(remote_refs);
-        let state = git.output(&ls).ok().filter(|o| o.success).map(|o| o.stdout);
-        for &i in &targets {
-            let b = &mut scan.remote[i];
-            let fate = match &state {
-                None if push_ok => Fate::Deleted,
-                None => Fate::Failed,
-                Some(state) => {
-                    let wanted = format!("refs/heads/{}", b.name);
-                    let now = state.lines().find_map(|l| {
-                        let mut parts = l.split_whitespace();
-                        let sha = parts.next()?;
-                        (parts.next()? == wanted).then_some(sha)
-                    });
-                    match now {
-                        None => Fate::Deleted,
-                        Some(sha) if sha != b.sha => Fate::Changed,
-                        Some(_) => Fate::Failed,
-                    }
-                }
-            };
-            b.fate = Some(fate);
-        }
-        if scan.remote.iter().any(|b| b.fate == Some(Fate::Failed)) {
-            scan.push_output = push_output.trim_end().to_string();
+        // one push for all of them; a server can refuse the whole push over one branch
+        // (GitLab's protected branches, a pre-receive hook), so retry what is left one by one
+        let output = push_delete(&git, scan.remote.as_slice(), &targets);
+        settle_remote(&git, &mut scan.remote, &targets, &output);
+        let left: Vec<usize> = targets
+            .iter()
+            .copied()
+            .filter(|&i| scan.remote[i].fate == Some(Fate::Failed))
+            .collect();
+        if targets.len() > 1 {
+            for i in left {
+                let output = push_delete(&git, scan.remote.as_slice(), &[i]);
+                settle_remote(&git, &mut scan.remote, &[i], &output);
+            }
         }
     }
 
@@ -499,18 +532,75 @@ fn delete_repo(repo: &Repo, scan: &mut Scan) -> Outcome {
     }
 }
 
+/// `git push origin --delete` of the remote branches at `targets`, each leased to its scanned
+/// commit: (whether git succeeded, its combined output).
+fn push_delete(git: &Git, remote: &[Branch], targets: &[usize]) -> (bool, String) {
+    let mut push: Vec<String> = vec!["push".into(), "origin".into(), "--delete".into()];
+    for &i in targets {
+        let b = &remote[i];
+        push.push(format!(
+            "--force-with-lease=refs/heads/{}:{}",
+            b.name, b.sha
+        ));
+    }
+    push.extend(
+        targets
+            .iter()
+            .map(|&i| format!("refs/heads/{}", remote[i].name)),
+    );
+    git.output_combined(&push).unwrap_or_default()
+}
+
+/// Ask origin which of the branches at `targets` are gone and record each one's fate;
+/// git's output goes with the branches that could not be deleted.
+fn settle_remote(git: &Git, remote: &mut [Branch], targets: &[usize], push: &(bool, String)) {
+    let (push_ok, push_output) = push;
+    let mut ls = vec!["ls-remote".to_string(), "origin".to_string()];
+    ls.extend(
+        targets
+            .iter()
+            .map(|&i| format!("refs/heads/{}", remote[i].name)),
+    );
+    let state = git.output(&ls).ok().filter(|o| o.success).map(|o| o.stdout);
+    for &i in targets {
+        let b = &mut remote[i];
+        let fate = match &state {
+            None if *push_ok => Fate::Deleted,
+            None => Fate::Failed,
+            Some(state) => {
+                let wanted = format!("refs/heads/{}", b.name);
+                let now = state.lines().find_map(|l| {
+                    let mut parts = l.split_whitespace();
+                    let sha = parts.next()?;
+                    (parts.next()? == wanted).then_some(sha)
+                });
+                match now {
+                    None => Fate::Deleted,
+                    Some(sha) if sha != b.sha => Fate::Changed,
+                    Some(_) => Fate::Failed,
+                }
+            }
+        };
+        b.fate = Some(fate);
+        b.error = if fate == Fate::Failed {
+            push_output.trim_end().to_string()
+        } else {
+            String::new()
+        };
+    }
+}
+
 /// "1 branch", "3 branches".
 fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// "<indent>Total: N branches in M repositories" over the branches shown (only repositories
-/// with deletable branches when `deletable_only`); nothing when there are none.
-fn print_total(indent: &str, scans: &[Scan], deletable_only: bool) {
+/// "<indent>Total: N branches in M repositories" over the branches `mode` counts; nothing when
+/// there are none.
+fn print_total(indent: &str, scans: &[Scan], mode: Counting) {
     let shown: Vec<usize> = scans
         .iter()
-        .filter(|s| !deletable_only || s.deletable() > 0)
-        .map(|s| s.local.len() + s.remote.len())
+        .map(|s| s.counted(mode))
         .filter(|&n| n > 0)
         .collect();
     let total: usize = shown.iter().sum();
@@ -538,34 +628,40 @@ fn note(b: &Branch) -> String {
 }
 
 /// The repository's block: name (with count), problems when asked for, local and remote groups.
-fn render(name: &str, scan: &Scan, indent: &str, default_branch: &str, problems: bool) -> String {
+fn render(
+    name: &str,
+    scan: &Scan,
+    indent: &str,
+    default_branch: &str,
+    problems: bool,
+    mode: Counting,
+) -> String {
+    let counted = |branches: &[Branch]| branches.iter().filter(|b| b.counted(mode)).count();
+    let item = |text: String, b: &Branch| Item {
+        text,
+        note: note(b),
+        details: b.error.lines().map(str::to_string).collect(),
+    };
     let mut groups = Vec::new();
     if !scan.local.is_empty() {
         groups.push(Group {
             label: Some("local".into()),
-            items: scan
-                .local
-                .iter()
-                .map(|b| Item::new(&b.name).note(note(b)))
-                .collect(),
+            items: scan.local.iter().map(|b| item(b.name.clone(), b)).collect(),
+            count: Some(counted(&scan.local)),
         });
     }
     if !scan.remote.is_empty() {
-        let mut items: Vec<Item> = scan
-            .remote
-            .iter()
-            .map(|b| Item::new(format!("origin/{}", b.name)).note(note(b)))
-            .collect();
-        if let Some(last) = items.last_mut() {
-            last.details
-                .extend(scan.push_output.lines().map(str::to_string));
-        }
         groups.push(Group {
             label: Some("remote".into()),
-            items,
+            items: scan
+                .remote
+                .iter()
+                .map(|b| item(format!("origin/{}", b.name), b))
+                .collect(),
+            count: Some(counted(&scan.remote)),
         });
     }
-    let count = scan.local.len() + scan.remote.len();
+    let count = scan.counted(mode);
     let node = Node {
         name: name.to_string(),
         count: (count > 0).then_some(count),
@@ -626,24 +722,28 @@ mod tests {
     fn block_with_problems_and_counts() {
         let scan = Scan {
             fetch_failed: true,
-            local: vec![Branch {
-                name: "feat".into(),
-                sha: "x".into(),
-                kept: Some(Kept::CheckedOut),
-                fate: None,
-            }],
+            local: vec![Branch::new(
+                "feat".into(),
+                "x".into(),
+                Some(Kept::CheckedOut),
+            )],
             ..Scan::default()
         };
         assert_eq!(
-            render("alpha", &scan, "  ", "main", true),
+            render("alpha", &scan, "  ", "main", true, Counting::All),
             "  alpha (1)\n    Could not fetch origin in alpha\n    local (1)\n      - feat (checked out, kept)\n"
+        );
+        // when deleting, a kept branch is listed but not counted
+        assert_eq!(
+            render("alpha", &scan, "  ", "main", false, Counting::Deletable),
+            "  alpha\n    local\n      - feat (checked out, kept)\n"
         );
         let only_problem = Scan {
             nobase: true,
             ..Scan::default()
         };
         assert_eq!(
-            render("beta", &only_problem, "", "main", true),
+            render("beta", &only_problem, "", "main", true, Counting::All),
             "beta\n  Neither origin/main nor main exists in beta. skipping...\n"
         );
     }

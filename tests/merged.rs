@@ -847,11 +847,12 @@ fn the_confirmation_count_excludes_kept_branches() {
     merged_local_branch(&f, "alpha", "real");
     let (code, out, _) = run(&f, &["merged", "-D"]);
     assert_eq!(code, 2);
-    // the plan lists only what would be deleted
+    // the plan lists both but counts only what would be deleted
     assert_has(
         &out,
-        "Will delete these merged branches:\n  Total: 2 branches in 1 repository\n",
+        "Will delete these merged branches:\n  Total: 1 branch in 1 repository\n  alpha (1)\n    local (1)\n",
     );
+    assert_has(&out, "      - empty (no commits, kept)");
 }
 
 #[test]
@@ -908,4 +909,64 @@ fn a_fast_forward_merged_branch_counts_as_empty() {
     f.git_in("alpha", &["push", "-q", "origin", "main"]);
     let (_, out, _) = run(&f, &["merged"]);
     assert_line(&out, "    - ff (no commits, kept)");
+}
+
+/// Make origin refuse any push that deletes `branch`, rejecting the whole push the way
+/// GitLab's protected-branch check does.
+fn reject_deleting(f: &Fixture, repo: &str, branch: &str) {
+    let hook = f.origin(repo).join("hooks").join("pre-receive");
+    fs::write(
+        &hook,
+        format!(
+            "#!/bin/sh\nwhile read old new ref; do\n  if [ \"$ref\" = refs/heads/{branch} ] && [ \"$new\" = 0000000000000000000000000000000000000000 ]; then\n    echo \"{branch} is protected\" >&2\n    exit 1\n  fi\ndone\n"
+        ),
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn one_refused_remote_branch_does_not_stop_the_others() {
+    let f = Fixture::new();
+    merged_remote_only_branch(&f, "alpha", "one");
+    merged_remote_only_branch(&f, "alpha", "locked");
+    merged_remote_only_branch(&f, "alpha", "two");
+    reject_deleting(&f, "alpha", "locked");
+    let (code, out, _) = run(&f, &["merged", "-D", "-y", "-r"]);
+    assert_eq!(code, 3, "{out}");
+    assert!(!origin_has_branch(&f, "alpha", "one"), "{out}");
+    assert!(!origin_has_branch(&f, "alpha", "two"), "{out}");
+    assert!(origin_has_branch(&f, "alpha", "locked"));
+    let part = deleted_part(&out);
+    assert_has(part, "      - origin/locked (could not delete)");
+    assert_has(part, "locked is protected");
+    // only the deleted branches are counted
+    assert_line(part, "  Total: 2 branches in 1 repository");
+    assert_line(part, "  alpha (2)");
+    assert_line(part, "    remote (2)");
+}
+
+#[test]
+fn kept_branches_are_listed_but_not_counted_when_deleting() {
+    let f = Fixture::new();
+    merged_local_branch(&f, "alpha", "old");
+    merged_local_branch(&f, "alpha", "feat");
+    f.checkout("alpha", "feat");
+    let (code, out, _) = run(&f, &["merged", "-D", "-y", "-l"]);
+    assert_eq!(code, 0, "{out}");
+    let (plan, result) = out.split_once("Deleted merged branches:").unwrap();
+    for part in [plan, result] {
+        assert_line(part, "  Total: 1 branch in 1 repository");
+        assert_line(part, "  alpha (1)");
+        assert_line(part, "    local (1)");
+        assert_line(part, "      - old");
+    }
+    assert_line(result, "      - feat (checked out, kept)");
+    assert!(!has_local(&f, "alpha", "old"));
+    assert!(has_local(&f, "alpha", "feat"));
 }

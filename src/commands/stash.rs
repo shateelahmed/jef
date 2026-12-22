@@ -216,7 +216,14 @@ fn list(ctx: &Context, workspace: &Workspace) -> Result<()> {
                 Item::new(format!("stash@{{{i}}}")).note(format!(" ({when}) {subject}"))
             })
             .collect();
-        let node = Node::counted(&repo.name, vec![Group { label: None, items }]);
+        let node = Node::counted(
+            &repo.name,
+            vec![Group {
+                label: None,
+                items,
+                count: None,
+            }],
+        );
         print!("\n{}", node.render(""));
     }
     Ok(())
