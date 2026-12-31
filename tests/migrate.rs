@@ -237,7 +237,7 @@ fn parallel_jobs_give_the_same_output_and_outcome() {
     std::fs::remove_file(f.repo("alpha").join("m.txt")).unwrap();
     let (code2, many, _) = run(&f, &["-j", "2", "migrate"]);
     assert_eq!((code1, code2), (3, 3));
-    assert_eq!(one.replace("Jobs: 1", "Jobs: 2"), many);
+    common::assert_same_output(&one.replace("Jobs: 1", "Jobs: 2"), &many);
     has(&many, "Summary: 2 done, 1 failed, 0 skipped");
     assert!(read(&f, "alpha", "m.txt").is_some());
 }

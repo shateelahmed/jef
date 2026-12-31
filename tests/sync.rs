@@ -452,7 +452,7 @@ fn one_job_gives_the_same_result_as_the_default() {
             .1
             .replace(&f.ws.display().to_string(), "WS")
     };
-    assert_eq!(body(&one, &f), body(&many, &g));
+    common::assert_same_output(&body(&one, &f), &body(&many, &g));
 }
 
 #[test]

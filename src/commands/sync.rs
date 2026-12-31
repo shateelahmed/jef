@@ -12,7 +12,6 @@ use crate::git::Git;
 use crate::parallel::{Counts, Outcome};
 use crate::repos::Repo;
 use crate::ui::color::{self, DIM, GREEN, RED, YELLOW};
-use crate::ui::confirm::confirm;
 use crate::ui::report;
 use crate::ui::tree::{Group, Item, Node};
 
@@ -127,7 +126,7 @@ pub fn run(ctx: &Context, args: &SyncArgs) -> Result<()> {
                 Plan::Ready(_) => Outcome::Done,
             })
             .collect();
-        return report::finish(&counts);
+        return report::finish(&counts, ctx.elapsed());
     }
 
     if ready_repos > 0 {
@@ -144,7 +143,7 @@ pub fn run(ctx: &Context, args: &SyncArgs) -> Result<()> {
         } else {
             format!("Sync {what} by merging {default}?")
         };
-        confirm(&question, "sync", "synced", args.yes)?;
+        ctx.confirm(&question, "sync", "synced", args.yes)?;
     }
 
     let items: Vec<(&Repo, &Plan)> = repos.iter().zip(&plans).collect();
@@ -207,7 +206,7 @@ pub fn run(ctx: &Context, args: &SyncArgs) -> Result<()> {
     }
 
     let counts: Counts = results.iter().map(|(o, _)| *o).collect();
-    report::finish(&counts)
+    report::finish(&counts, ctx.elapsed())
 }
 
 /// Read-only: does the local default branch exist, and which other local branches are there.

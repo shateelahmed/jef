@@ -7,6 +7,7 @@
 
 use std::collections::HashSet;
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
@@ -17,7 +18,6 @@ use crate::git::Git;
 use crate::parallel::{Counts, Outcome};
 use crate::repos::Repo;
 use crate::ui::color::{self, GREEN, RED, YELLOW};
-use crate::ui::confirm::confirm;
 use crate::ui::tree::{Group, Item, Node};
 use crate::ui::{progress, report};
 
@@ -234,7 +234,7 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
         if !found {
             println!("\nNo merged branches found");
         }
-        return finish_branches(&scans, true);
+        return finish_branches(&scans, true, ctx.elapsed());
     } else {
         let branch_count: usize = scans.iter().map(Scan::deletable).sum();
         let repo_count = scans.iter().filter(|s| s.deletable() > 0).count();
@@ -268,7 +268,7 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
                 plural(branch_count, "branch", "branches"),
                 plural(repo_count, "repository", "repositories")
             );
-            confirm(&question, "delete", "deleted", args.yes)?;
+            ctx.confirm(&question, "delete", "deleted", args.yes)?;
         }
         // the plan ends with a blank line unless a question followed it
         if !(branch_count > 0 && args.yes) {
@@ -311,13 +311,13 @@ pub fn run(ctx: &Context, args: &MergedArgs) -> Result<()> {
         if !found {
             println!("\nNo merged branches found");
         }
-        return finish_branches(&scans, false);
+        return finish_branches(&scans, false, ctx.elapsed());
     }
 
     if !found {
         println!("\nNo merged branches found");
     }
-    report::finish(&counts)
+    report::finish(&counts, ctx.elapsed())
 }
 
 /// The protected_branches patterns as a glob set (`*` also matches `/`, like a shell `case`).
@@ -473,7 +473,7 @@ fn scan_repo(repo: &Repo, s: &Settings) -> Scan {
 
 /// The summary of `--delete` in branches (`dry_run`: what would be deleted); exit 3 when a
 /// branch could not be deleted or a fetch failed.
-fn finish_branches(scans: &[Scan], dry_run: bool) -> Result<()> {
+fn finish_branches(scans: &[Scan], dry_run: bool, elapsed: Duration) -> Result<()> {
     let branches = || scans.iter().flat_map(|s| s.local.iter().chain(&s.remote));
     let count = |f: &dyn Fn(&Branch) -> bool| branches().filter(|b| f(b)).count();
     let unfetched = scans.iter().filter(|s| s.fetch_failed).count();
@@ -508,6 +508,7 @@ fn finish_branches(scans: &[Scan], dry_run: bool) -> Result<()> {
         );
         line.push_str(&format!(", {}", color::paint(RED, text)));
     }
+    line.push_str(&format!(" in {}", report::format_duration(elapsed)));
     println!("\n{line}");
     if refused + unfetched > 0 {
         return Err(Error::RepoFailures(refused + unfetched));

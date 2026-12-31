@@ -188,7 +188,7 @@ fn parallel_output_matches_serial() {
         .jef(&["compare", "feature", "-n", "-j", "4"])
         .output()
         .unwrap();
-    assert_eq!(stdout_of(&one), stdout_of(&four));
+    common::assert_same_output(&stdout_of(&one), &stdout_of(&four));
 }
 
 #[cfg(unix)]

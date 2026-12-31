@@ -57,7 +57,7 @@ pub fn run(ctx: &Context, args: &MigrateArgs) -> Result<()> {
             None => Outcome::Skipped, // no entry: silently skipped
         }
     });
-    report::finish(&outcomes.into_iter().collect())
+    report::finish(&outcomes.into_iter().collect(), ctx.elapsed())
 }
 
 fn migrate_repo(repo: &Repo, command: &str, args: &MigrateArgs, out: &mut Out) -> Outcome {

@@ -9,7 +9,6 @@ use crate::out::Out;
 use crate::parallel::Outcome;
 use crate::repos::Repo;
 use crate::ui::color;
-use crate::ui::confirm::confirm;
 use crate::ui::report;
 
 use super::merge::{counted, require_branches_somewhere, switch_to};
@@ -72,7 +71,7 @@ pub fn run(ctx: &Context, args: &RebaseArgs) -> Result<()> {
         } else {
             "repositories"
         };
-        confirm(
+        ctx.confirm(
             &format!("Rebase '{branch}' onto '{onto}' in {replays} {noun}?"),
             "rebase",
             "rebased",
@@ -84,7 +83,7 @@ pub fn run(ctx: &Context, args: &RebaseArgs) -> Result<()> {
     let outcomes = ctx.parallel().run(&items, |(repo, plan), out| {
         rebase_repo(repo, *plan, args, out)
     });
-    report::finish(&outcomes.into_iter().collect())
+    report::finish(&outcomes.into_iter().collect(), ctx.elapsed())
 }
 
 fn plan_repo(repo: &Repo, branch: &str, onto: &str) -> Plan {

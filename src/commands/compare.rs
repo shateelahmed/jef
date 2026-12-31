@@ -97,7 +97,7 @@ pub fn run(ctx: &Context, args: &CompareArgs) -> Result<()> {
         };
         counts.add(outcome);
     }
-    report::finish(&counts)
+    report::finish(&counts, ctx.elapsed())
 }
 
 /// Find the base, check origin has both branches and build the URL.

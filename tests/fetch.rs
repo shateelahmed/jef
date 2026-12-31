@@ -108,16 +108,20 @@ fn ordered_output_is_the_same_for_any_job_count() {
         .assert()
         .success()
         .get_output()
-        .stdout
         .clone();
     let four = f
         .jef(&["fetch", "-j", "4"])
         .assert()
         .success()
         .get_output()
-        .stdout
         .clone();
-    assert_eq!(one, four);
+    common::assert_same_output(&stdout_of(&one), &stdout_of(&four));
+    let out = stdout_of(&four);
+    let summary = out.lines().last().unwrap();
+    assert!(
+        summary.starts_with("Summary: 3 done, 0 failed, 0 skipped in ") && summary.ends_with('s'),
+        "{summary}"
+    );
 }
 
 #[test]

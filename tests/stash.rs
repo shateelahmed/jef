@@ -328,6 +328,6 @@ fn parallel_output_matches_sequential() {
         }
         let one = stdout_only(&f, &[&args[..], &["-j", "1"]].concat());
         let many = stdout_only(&f, &[&args[..], &["-j", "3"]].concat());
-        assert_eq!(one, many);
+        common::assert_same_output(&one, &many);
     }
 }

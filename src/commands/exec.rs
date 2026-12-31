@@ -31,7 +31,7 @@ pub fn run(ctx: &Context, args: &ExecArgs) -> Result<()> {
         exec_repo(repo, args, &display, out)
     });
     let counts: Counts = outcomes.into_iter().collect();
-    report::finish(&counts)
+    report::finish(&counts, ctx.elapsed())
 }
 
 fn exec_repo(repo: &Repo, args: &ExecArgs, display: &str, out: &mut Out) -> Outcome {

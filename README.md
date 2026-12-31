@@ -99,7 +99,7 @@ Checked out
 Working directory web
 Checked out
 
-Summary: 2 done, 0 failed, 2 skipped
+Summary: 2 done, 0 failed, 2 skipped in 1.2s
 ```
 
 Clean up the branches that were merged months ago and are still hanging around:
@@ -116,7 +116,7 @@ worker (1)
   local (1)
     - cool (checked out, kept)
 
-Summary: 2 done, 0 failed, 2 skipped
+Summary: 2 done, 0 failed, 2 skipped in 0.8s
 ```
 
 Add `-D` to delete them, or `-D -n` to see what would be deleted first. jef asks before deleting anything, and keeps the branch you are standing on.
@@ -267,7 +267,7 @@ Repositories are the first-level directories of the target directory that contai
 
 Commands that change something accept `-n, --dry-run` to show what would happen, and the ones that ask for confirmation accept `-y, --yes` to skip the question. Without a terminal, a command that needs an answer stops with exit 2 unless `--yes` is given.
 
-Most commands print a banner, a `Working directory <name>` header per repository, and a summary line such as `Summary: 1 done, 0 failed, 2 skipped`.
+Most commands print a banner, a `Working directory <name>` header per repository, and a summary line such as `Summary: 1 done, 0 failed, 2 skipped in 1.2s`. The line ends with how long the run took, rounded to tenths of a second under ten seconds, whole seconds under a minute, and then `2m 05s` (or `1h 02m 03s`). Time spent waiting at a confirmation prompt is not counted.
 
 | Command | What it does |
 |---|---|
@@ -311,7 +311,7 @@ Would open https://github.com/acme/api/compare/main...feature/login
 Working directory billing
 Skipped: feature/login is not on origin
 
-Summary: 1 done, 0 failed, 1 skipped
+Summary: 1 done, 0 failed, 1 skipped in 1.4s
 ```
 
 ### delete
@@ -386,7 +386,7 @@ web (1)
   local (1)
     - feature/login (checked out, kept)
 
-Summary: 1 done, 0 failed, 2 skipped
+Summary: 1 done, 0 failed, 2 skipped in 0.5s
 ```
 
 ### migrate
@@ -404,7 +404,7 @@ Dry run: true
 Working directory api
 Would run: echo migrating
 
-Summary: 1 done, 0 failed, 2 skipped
+Summary: 1 done, 0 failed, 2 skipped in 1.0s
 ```
 
 ### pr
@@ -456,7 +456,7 @@ Nothing to push
 Working directory web
 Would push feature/login to origin
 
-Summary: 1 done, 0 failed, 2 skipped
+Summary: 1 done, 0 failed, 2 skipped in 0.6s
 ```
 
 ### rebase
@@ -511,7 +511,7 @@ Would sync these branches (merge main into each, then push where on origin):
   web (1)
     - feature/login
 
-Summary: 3 done, 0 failed, 0 skipped
+Summary: 3 done, 0 failed, 0 skipped in 2.1s
 ```
 
 ### which

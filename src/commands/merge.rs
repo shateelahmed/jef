@@ -39,7 +39,7 @@ pub fn run(ctx: &Context, args: &MergeArgs) -> Result<()> {
     let outcomes = ctx.parallel().run(&workspace.repos, |repo, out| {
         merge_repo(repo, source, target, args.dry_run, out)
     });
-    report::finish(&outcomes.into_iter().collect())
+    report::finish(&outcomes.into_iter().collect(), ctx.elapsed())
 }
 
 fn merge_repo(repo: &Repo, source: &str, target: &str, dry_run: bool, out: &mut Out) -> Outcome {
@@ -95,7 +95,7 @@ fn abort(ctx: &Context, dry_run: bool) -> Result<()> {
             Outcome::Failed
         }
     });
-    report::finish(&outcomes.into_iter().collect())
+    report::finish(&outcomes.into_iter().collect(), ctx.elapsed())
 }
 
 /// Exit 2 with "Branch '<name>' does not exist in any repository" (one line per name) when a

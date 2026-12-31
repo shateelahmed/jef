@@ -2,6 +2,13 @@
 
 All notable changes to jef are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- Commands that print a summary line now append how long the run took, for example `Summary: 4 done, 0 failed, 0 skipped in 1.2s` and `Summary: 3 deleted, 0 could not be deleted, 1 kept in 0.8s`. Waiting at a confirmation prompt is not counted. The time is rounded: tenths of a second under ten seconds, whole seconds under a minute, then `2m 05s` (or `1h 02m 03s`).
+- **Breaking for scripts:** the summary line now ends with ` in <duration>`, so a script that matches the whole line exactly (for example `^Summary: 4 done, 0 failed, 0 skipped$`) no longer matches. Match the counts text as a prefix instead.
+
 ## 1.2.0 - 2026-12-31
 
 ### Added

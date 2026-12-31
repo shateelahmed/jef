@@ -328,5 +328,5 @@ fn parallel_output_matches_sequential() {
             .map(str::to_string)
             .collect()
     };
-    assert_eq!(own(&one), own(&many));
+    common::assert_same_output(&own(&one).join("\n"), &own(&many).join("\n"));
 }

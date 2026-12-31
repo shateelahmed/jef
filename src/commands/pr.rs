@@ -14,6 +14,7 @@
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, IsTerminal};
+use std::time::Duration;
 
 use crate::cli::PrArgs;
 use crate::context::Context;
@@ -25,7 +26,6 @@ use crate::origin::{self, Problem};
 use crate::out::{self, Out};
 use crate::repos::Repo;
 use crate::ui::color::{self, GREEN, RED, YELLOW};
-use crate::ui::confirm::confirm;
 use crate::ui::{ask, browser, progress, report};
 
 /// The assignee that means "the user the tool is logged in as".
@@ -140,14 +140,16 @@ pub fn run(ctx: &Context, args: &PrArgs) -> Result<()> {
             true
         } else {
             before_question(&asked);
-            ask::yes_no(
-                &format!(
-                    "Push {branch} to origin in {} ({})?",
-                    repositories(local_only.len()),
-                    local_only.join(", ")
-                ),
-                false,
-            )?
+            ctx.exclude_wait(|| {
+                ask::yes_no(
+                    &format!(
+                        "Push {branch} to origin in {} ({})?",
+                        repositories(local_only.len()),
+                        local_only.join(", ")
+                    ),
+                    false,
+                )
+            })?
         };
         if !push {
             for plan in &mut plans {
@@ -171,10 +173,10 @@ pub fn run(ctx: &Context, args: &PrArgs) -> Result<()> {
     let skipped = plans.iter().filter(|p| matches!(p, Plan::Skip(_))).count();
     if targets.is_empty() {
         println!("\nNothing to open.");
-        return finish(0, failed_before, skipped, args.dry_run);
+        return finish(0, failed_before, skipped, args.dry_run, ctx.elapsed());
     }
 
-    let details = details(args, &targets, &asked)?;
+    let details = ctx.exclude_wait(|| details(args, &targets, &asked))?;
     let users = assignees(&details, &targets);
 
     if args.dry_run {
@@ -215,13 +217,13 @@ pub fn run(ctx: &Context, args: &PrArgs) -> Result<()> {
                 None => {}
             }
         }
-        return finish(targets.len(), failed_before, skipped, true);
+        return finish(targets.len(), failed_before, skipped, true, ctx.elapsed());
     }
 
     if !asked.get() {
         println!();
     }
-    confirm(
+    ctx.confirm(
         &format!("Open {}?", requests(&targets)),
         "open them",
         "pushed or opened",
@@ -252,7 +254,7 @@ pub fn run(ctx: &Context, args: &PrArgs) -> Result<()> {
         }
     }
     drop(_progress);
-    finish(created, failed, skipped, false)
+    finish(created, failed, skipped, false, ctx.elapsed())
 }
 
 /// Look at one repository's origin.
@@ -679,7 +681,13 @@ fn requests(targets: &[(&Repo, &Target)]) -> String {
 }
 
 /// "Summary: N created, F failed, S skipped" ("to create" with `-n`); exit 3 when any failed.
-fn finish(created: usize, failed: usize, skipped: usize, dry_run: bool) -> Result<()> {
+fn finish(
+    created: usize,
+    failed: usize,
+    skipped: usize,
+    dry_run: bool,
+    elapsed: Duration,
+) -> Result<()> {
     let created = if dry_run {
         format!("{created} to create")
     } else {
@@ -687,7 +695,7 @@ fn finish(created: usize, failed: usize, skipped: usize, dry_run: bool) -> Resul
     };
     let failed_text = format!("{failed} failed");
     println!(
-        "\nSummary: {}, {}, {}",
+        "\nSummary: {}, {}, {} in {}",
         color::paint(GREEN, created),
         if failed > 0 {
             color::paint(RED, failed_text)
@@ -695,6 +703,7 @@ fn finish(created: usize, failed: usize, skipped: usize, dry_run: bool) -> Resul
             failed_text
         },
         color::paint(YELLOW, format!("{skipped} skipped")),
+        report::format_duration(elapsed),
     );
     if failed > 0 {
         return Err(Error::RepoFailures(failed));

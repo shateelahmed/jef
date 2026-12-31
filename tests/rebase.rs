@@ -314,5 +314,5 @@ fn parallel_output_matches_sequential() {
     }
     let one = stdout_only(&f, &["rebase", "-n", "-j", "1", "feat", "main"]);
     let many = stdout_only(&f, &["rebase", "-n", "-j", "3", "feat", "main"]);
-    assert_eq!(one, many);
+    common::assert_same_output(&one, &many);
 }

@@ -24,7 +24,7 @@ pub fn run(ctx: &Context, args: &PushArgs) -> Result<()> {
         push_repo(repo, branch, args.dry_run, out)
     });
     let counts: Counts = outcomes.into_iter().collect();
-    report::finish(&counts)
+    report::finish(&counts, ctx.elapsed())
 }
 
 fn push_repo(repo: &Repo, branch: &str, dry_run: bool, out: &mut Out) -> Outcome {

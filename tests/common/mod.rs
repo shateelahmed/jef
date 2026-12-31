@@ -379,3 +379,25 @@ pub fn stdout_of(output: &std::process::Output) -> String {
 pub fn stderr_of(output: &std::process::Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
+
+/// Drop the " in <duration>" suffix from summary lines, so the output of two runs whose
+/// times naturally differ can still be compared line by line.
+pub fn without_summary_time(text: &str) -> String {
+    text.split('\n')
+        .map(|line| {
+            line.strip_prefix("Summary: ")
+                .and_then(|rest| rest.rsplit_once(" in "))
+                .map_or_else(
+                    || line.to_string(),
+                    |(counts, _)| format!("Summary: {counts}"),
+                )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Assert two outputs match once the summary's run time is ignored.
+#[track_caller]
+pub fn assert_same_output(one: &str, other: &str) {
+    assert_eq!(without_summary_time(one), without_summary_time(other));
+}

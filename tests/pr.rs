@@ -141,7 +141,7 @@ exit 0
         assert!(stdout.contains("Opened https://new.example/github.com/acme/alpha/1"));
         assert!(stdout.contains("Opened https://new.example/https://git.example.com/team/beta/1"));
         assert!(
-            stdout.contains("Summary: 2 created, 0 failed, 1 skipped"),
+            stdout.contains("Summary: 2 created, 0 failed, 1 skipped in "),
             "{stdout}"
         );
 

@@ -485,7 +485,7 @@ fn parallel_scan_output_matches_sequential() {
     merged_remote_only_branch(&f, "gamma", "g");
     let (_, one, _) = run(&f, &["merged", "-j", "1"]);
     let (_, many, _) = run(&f, &["merged", "-j", "2"]);
-    assert_eq!(one, many);
+    common::assert_same_output(&one, &many);
     let (code, _, _) = run(&f, &["merged", "-j", "0"]);
     assert_eq!(code, 2);
 }
@@ -523,7 +523,10 @@ fn delete_yes_deletes_merged_branches_and_keeps_unmerged_ones() {
     let expected = "\n  Total: 3 branches in 2 repositories\n  alpha (2)\n    local (1)\n      - feat\n    remote (1)\n      - origin/feat\n\n  beta (1)\n    remote (1)\n      - origin/other\n";
     assert!(deleted_part(&out).starts_with(expected), "{out}");
     refute_has(&out, "Working directory");
-    assert_has(&out, "Summary: 3 deleted, 0 could not be deleted, 0 kept");
+    assert_has(
+        &out,
+        "Summary: 3 deleted, 0 could not be deleted, 0 kept in ",
+    );
     assert!(!has_local(&f, "alpha", "feat"));
     assert!(!origin_has_branch(&f, "alpha", "feat"));
     assert!(!origin_has_branch(&f, "beta", "other"));

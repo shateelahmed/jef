@@ -284,5 +284,5 @@ fn parallel_output_matches_sequential() {
     make_conflict(&f, "alpha");
     let one = stdout_only(&f, &["merge", "--abort", "-n", "-j", "1"]);
     let many = stdout_only(&f, &["merge", "--abort", "-n", "-j", "4"]);
-    assert_eq!(one, many);
+    common::assert_same_output(&one, &many);
 }

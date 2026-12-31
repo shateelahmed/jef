@@ -23,7 +23,7 @@ pub fn run(ctx: &Context, args: &BranchArg) -> Result<()> {
         .parallel()
         .run(&workspace.repos, |repo, out| pull_repo(repo, branch, out));
     let counts: Counts = outcomes.into_iter().collect();
-    report::finish(&counts)
+    report::finish(&counts, ctx.elapsed())
 }
 
 fn pull_repo(repo: &Repo, branch: &str, out: &mut Out) -> Outcome {

@@ -384,5 +384,5 @@ fn parallel_output_matches_sequential() {
     }
     let one = stdout_only(&f, &["delete", "-n", "-r", "-j", "1", "feat"]);
     let many = stdout_only(&f, &["delete", "-n", "-r", "-j", "4", "feat"]);
-    assert_eq!(one, many);
+    common::assert_same_output(&one, &many);
 }

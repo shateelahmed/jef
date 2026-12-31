@@ -64,7 +64,7 @@ These go before or after the command:
 
 Options of `stash push` go after the action: write `jef stash push -u`, not `jef stash -u pop`.
 
-Most commands print a header block, a `Working directory <name>` section per repository, and a final `Summary: N done, N failed, N skipped` line. Read the per-repository sections to tell the user which repositories were skipped or failed and why.
+Most commands print a header block, a `Working directory <name>` section per repository, and a final `Summary: N done, N failed, N skipped in <duration>` line. Read the per-repository sections to tell the user which repositories were skipped or failed and why.
 
 ## Configuration
 

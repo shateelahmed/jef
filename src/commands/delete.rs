@@ -12,7 +12,6 @@ use crate::out::Out;
 use crate::parallel::Outcome;
 use crate::repos::Repo;
 use crate::ui::color;
-use crate::ui::confirm::confirm;
 use crate::ui::report;
 
 /// The read-only prediction of what deleting the branch does in one repository.
@@ -131,7 +130,7 @@ pub fn run(ctx: &Context, args: &DeleteArgs) -> Result<()> {
         } else {
             "repositories"
         };
-        confirm(
+        ctx.confirm(
             &format!("Delete branch '{branch}' in {deletable} {noun}?"),
             "delete",
             "deleted",
@@ -146,7 +145,7 @@ pub fn run(ctx: &Context, args: &DeleteArgs) -> Result<()> {
     if !plans.iter().any(|p| p.exists) {
         println!("Branch not found in any repository");
     }
-    report::finish(&outcomes.into_iter().collect())
+    report::finish(&outcomes.into_iter().collect(), ctx.elapsed())
 }
 
 fn plan_repo(repo: &Repo, branch: &str, default: Option<&str>, remote: bool) -> Plan {

@@ -336,7 +336,7 @@ fn ordered_output_is_the_same_for_one_and_four_jobs() {
         .clone();
     let seq = stdout_of(&one).replace("Jobs: 1", "Jobs: 4");
     let par = stdout_of(&four);
-    assert_eq!(par, seq);
+    common::assert_same_output(&par, &seq);
     assert!(par.contains("Jobs: 4"));
     assert!(
         par.contains("Summary: 2 done, 1 failed, 0 skipped"),

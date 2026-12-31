@@ -24,5 +24,5 @@ pub fn run(ctx: &Context) -> Result<()> {
         }
     });
     let counts: Counts = outcomes.into_iter().collect();
-    report::finish(&counts)
+    report::finish(&counts, ctx.elapsed())
 }

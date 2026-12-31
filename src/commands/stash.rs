@@ -7,7 +7,6 @@ use crate::error::Result;
 use crate::git::Git;
 use crate::parallel::{Counts, Outcome};
 use crate::repos::Repo;
-use crate::ui::confirm::confirm;
 use crate::ui::report;
 use crate::ui::tree::{Group, Item, Node};
 
@@ -84,7 +83,7 @@ fn push(ctx: &Context, workspace: &Workspace, args: &StashPushArgs) -> Result<()
         });
         outcome
     });
-    report::finish(&outcomes.into_iter().collect())
+    report::finish(&outcomes.into_iter().collect(), ctx.elapsed())
 }
 
 /// `jef stash pop [-n]`.
@@ -110,7 +109,7 @@ fn pop(ctx: &Context, workspace: &Workspace, dry_run: bool) -> Result<()> {
             Outcome::Failed
         }
     });
-    report::finish(&outcomes.into_iter().collect())
+    report::finish(&outcomes.into_iter().collect(), ctx.elapsed())
 }
 
 /// `jef stash clear [-n] [-y]`.
@@ -140,11 +139,14 @@ fn clear(ctx: &Context, workspace: &Workspace, args: &StashClearArgs) -> Result<
     println!();
 
     if args.dry_run {
-        return report::finish(&Counts {
-            done: with.len(),
-            failed: 0,
-            skipped,
-        });
+        return report::finish(
+            &Counts {
+                done: with.len(),
+                failed: 0,
+                skipped,
+            },
+            ctx.elapsed(),
+        );
     }
 
     let total: usize = with.iter().map(|(_, n)| n).sum();
@@ -153,7 +155,7 @@ fn clear(ctx: &Context, workspace: &Workspace, args: &StashClearArgs) -> Result<
     } else {
         "repositories"
     };
-    confirm(
+    ctx.confirm(
         &format!("Clear {} in {} {noun}?", stashes(total), with.len()),
         "clear",
         "cleared",
@@ -175,7 +177,7 @@ fn clear(ctx: &Context, workspace: &Workspace, args: &StashClearArgs) -> Result<
     });
     let mut summary: Counts = outcomes.into_iter().collect();
     summary.skipped += skipped;
-    report::finish(&summary)
+    report::finish(&summary, ctx.elapsed())
 }
 
 /// `jef stash list`: changes nothing, prints no summary.

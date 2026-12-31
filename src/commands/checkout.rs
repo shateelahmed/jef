@@ -45,7 +45,7 @@ fn checkout(ctx: &Context, workspace: &Workspace, branch: &str) -> Result<()> {
             Outcome::Failed
         }
     });
-    report::finish(&outcomes.into_iter().collect())
+    report::finish(&outcomes.into_iter().collect(), ctx.elapsed())
 }
 
 /// Whether a repository can get the new branch, and from which ref.
@@ -105,10 +105,12 @@ fn create(ctx: &Context, workspace: &Workspace, new_branch: &str, base: &str) ->
             })
             .collect();
         println!();
-        let ticked = picker::pick(
-            &format!("Select repositories to create {new_branch} in:"),
-            choices,
-        )?;
+        let ticked = ctx.exclude_wait(|| {
+            picker::pick(
+                &format!("Select repositories to create {new_branch} in:"),
+                choices,
+            )
+        })?;
         if ticked.is_empty() {
             return Err(Error::Declined("Aborted. Nothing was created.".into()));
         }
@@ -157,7 +159,7 @@ fn create(ctx: &Context, workspace: &Workspace, new_branch: &str, base: &str) ->
             Outcome::Failed
         }
     });
-    report::finish(&outcomes.into_iter().collect())
+    report::finish(&outcomes.into_iter().collect(), ctx.elapsed())
 }
 
 fn examine(repo: &Repo, new_branch: &str, base: &str) -> Candidate {
